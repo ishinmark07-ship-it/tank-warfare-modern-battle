@@ -89,7 +89,7 @@ function driveVector(t,x,z,speed,dt){
  // Keep steering direction normalized, but never multiply tank speed by the full distance to its target.
  const moveScale=Math.min(1,distance/2.2);x/=distance;z/=distance;
  const desired=Math.atan2(-x,-z),diff=Math.atan2(Math.sin(desired-t.rotation.y),Math.cos(desired-t.rotation.y));
- t.rotation.y+=THREE.MathUtils.clamp(diff,-dt*5.5,dt*5.5);
+ t.rotation.y+=THREE.MathUtils.clamp(diff,-dt*8,dt*8);
  if(Math.abs(diff)<.85){const step=speed*moveScale*dt;const nx=t.position.x-Math.sin(t.rotation.y)*step,nz=t.position.z-Math.cos(t.rotation.y)*step;const next=new THREE.Vector3(nx,0,nz);
  if(!blockedAt(nx,nz,.48)&&(!enemies.some(e=>e!==t&&e.position.distanceTo(next)<1.15))&&(t===player||player.position.distanceTo(next)>1.15)){t.position.x=nx;t.position.z=nz;t.userData.movePhase+=dt*14}}
 }
@@ -126,7 +126,7 @@ function update(dt){
  if(!live)return;
  let mx=touch.x||0,my=touch.y||0;
  if(keys.ArrowLeft||keys.a)mx=-1;if(keys.ArrowRight||keys.d)mx=1;if(keys.ArrowUp||keys.w)my=-1;if(keys.ArrowDown||keys.s)my=1;
- if(Math.hypot(mx,my)>.16)driveVector(player,mx,my,5.2,dt);
+ if(Math.hypot(mx,my)>.16)driveVector(player,mx,my,8.2,dt);
  // Auto-aim the player's turret at the nearest living enemy.
  let aimError=0;
  if(enemies.length){
