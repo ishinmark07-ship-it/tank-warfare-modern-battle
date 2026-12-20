@@ -13,7 +13,7 @@
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const canvas=document.querySelector('#view'),stage=document.querySelector('#stage'),overlay=document.querySelector('#overlay'),stats=document.querySelector('#stats');
-let scene,camera,renderer,clock,player,enemies=[],shots=[],effects=[],obstacles=[],keys={},touch={},fireHeld=false,live=false,score=0,armor=3,sector=1,spawned=0,spawnClock=0,fireClock=0,bossPhase=false,bossSpawned=false,rapid=0,shield=0,base,world;
+let scene,camera,renderer,clock,player,enemies=[],shots=[],effects=[],obstacles=[],keys={},touch={},fireHeld=false,live=false,score=0,armor=3,sector=1,spawned=0,spawnClock=0,fireClock=0,bossPhase=false,bossSpawned=false,rapid=0,shield=0,base,world,arenaFloor;
 const ARENA=28,half=ARENA/2;
 const mat=(color,roughness=.85,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const mats={ground:mat('#526b45'),ground2:mat('#465d3d'),brick:mat('#93664a'),steel:mat('#7e898c',.5,.45),track:mat('#202724',.95,.2),olive:mat('#7e985b'),enemy:mat('#9c9d91'),boss:mat('#a84d38'),dark:mat('#26332c'),metal:mat('#b9c4ad',.45,.65),water:mat('#28566c',.3,.25)};
@@ -23,7 +23,7 @@ function init(){
  renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
  scene.add(new THREE.HemisphereLight('#e5f2ff','#34432c',2));
  const sun=new THREE.DirectionalLight('#fff0d3',3.2);sun.position.set(-12,25,15);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun);
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(ARENA,ARENA),mats.ground);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+ arenaFloor=new THREE.Mesh(new THREE.PlaneGeometry(ARENA,ARENA),mats.ground);arenaFloor.rotation.x=-Math.PI/2;arenaFloor.receiveShadow=true;scene.add(arenaFloor);
  const grid=new THREE.GridHelper(ARENA,28,'#8ca27a','#718765');grid.position.y=.012;grid.material.transparent=true;grid.material.opacity=.13;scene.add(grid);
  world=new THREE.Group();scene.add(world);buildArena();base=makeBase();world.add(base);
  clock=new THREE.Clock();resize();window.addEventListener('resize',resize);animate();
@@ -41,7 +41,7 @@ function addObstacle(x,z,type){const g=new THREE.Group();g.position.set(x,0,z);i
 function addTree(x,z){const g=new THREE.Group();g.position.set(x,0,z);addBox(g,.35,1.1,.35,mat('#58452d'),0,.55,0);for(let j=0;j<3;j++){let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.75-j*.12,1),mat(j===1?'#355536':'#456a3d'));crown.position.set(0,1.15+j*.42,0);crown.castShadow=true;g.add(crown)}g.userData.kind='tree';world.add(g);obstacles.push(g)}
 function makeBase(){const g=new THREE.Group();g.position.set(0,0,11.8);addBox(g,3.1,.65,1.7,mat('#727c75'),0,.32,0);addBox(g,2.4,.55,1.25,mat('#b3b39a'),0,.85,0);addBox(g,1,.35,.2,mat('#253b3b'),0,.95,-.7);return g}
 function makeTank(isEnemy=false,boss=false){
- const g=new THREE.Group(),size=boss?1.65:1;
+ const g=new THREE.Group(),size=boss?2.25:1;
  const hullmat=isEnemy?(boss?mats.boss:mats.enemy):mats.olive;
  addBox(g,1.12*size,.48*size,1.55*size,mats.track,0,.34,0);
  for(const x of [-.58,.58]){addBox(g,.2*size,.42*size,1.65*size,mats.track,x,.34,0);for(let k=-2;k<=2;k++){let wheel=new THREE.Mesh(new THREE.CylinderGeometry(.16*size,.16*size,.09,12),mat('#778079',.6,.45));wheel.rotation.z=Math.PI/2;wheel.position.set(x*1.17,.31,k*.28);wheel.castShadow=true;g.add(wheel)}}
@@ -50,8 +50,8 @@ function makeTank(isEnemy=false,boss=false){
  const dome=new THREE.Mesh(new THREE.CylinderGeometry(.42*size,.48*size,.32*size,10),isEnemy?(boss?mats.boss:mats.enemy):mat('#647b4a'));dome.castShadow=true;turret.add(dome);
  const barrel=addBox(turret,.15*size,.15*size,.95*size,mat('#39443d',.45,.65),0,.02*size,-.62*size);barrel.position.z=-.62*size;
  addBox(turret,.22*size,.18*size,.18*size,mat('#aeb9a5',.4,.55),0,.02*size,-1.08*size);
- if(boss){addBox(g,1.35,.18,.3,mat('#e3b46d'),0,1.13,.55)}
- g.userData={turret,barrel,isEnemy,boss,hp:boss?2:1,speed:boss?2.5:isEnemy?3.4:5,fire:Math.random(),turn:0,movePhase:0,alive:true};
+ if(boss){addBox(g,1.8,.28,.42,mat('#ffd36b',.35,.55),0,1.42*size,.55);addBox(g,.42,.5,.42,mat('#ffcf55',.3,.4),-.58*size,1.12*size,.15);addBox(g,.42,.5,.42,mat('#ffcf55',.3,.4),.58*size,1.12*size,.15);}
+ g.userData={turret,barrel,isEnemy,boss,hp:boss?3:1,speed:boss?2.5:isEnemy?3.4:5,fire:Math.random(),turn:0,movePhase:0,alive:true};
  return g;
 }
 function deploy(){if(player)world.remove(player);enemies.forEach(e=>world.remove(e));shots.forEach(s=>world.remove(s.mesh));effects.forEach(e=>world.remove(e.mesh));enemies=[];shots=[];effects=[];player=makeTank();player.position.set(0,0,8.9);world.add(player);score=0;armor=3;sector=1;spawned=0;spawnClock=0;bossPhase=false;bossSpawned=false;rapid=0;shield=0;live=true;overlay.classList.add('hide');stats.textContent='SECTOR 01 · SCORE 000000 · ARMOR 3'}
@@ -78,7 +78,18 @@ function spawn(forceBoss=false){
  const lanes=[-11,-8,-5,0,5,8,11].sort(()=>Math.random()-.5);let chosen=null;
  for(const x of lanes){if(!blockedAt(x,-12.1,.75)&&!enemies.some(other=>Math.hypot(other.position.x-x,other.position.z+12.1)<2.1)){chosen=x;break}}
  if(chosen===null){world.remove(e);return false}
- e.position.set(chosen,0,-12.1);world.add(e);enemies.push(e);spawned++;return true
+ e.position.set(chosen,0,boss?-10.5:-12.1);world.add(e);enemies.push(e);spawned++;if(boss){showBossAlert();}return true
+}
+function showBossAlert(){
+ const alert=document.createElement('div');alert.id='bossAlert';alert.textContent='⚠ GIANT BOSS TANK INCOMING ⚠';
+ Object.assign(alert.style,{position:'absolute',top:'12px',left:'50%',transform:'translateX(-50%)',zIndex:'5',padding:'9px 14px',border:'2px solid #ffbd62',borderRadius:'9px',background:'#5a1717eF',color:'#fff2c9',fontWeight:'1000',fontSize:'clamp(12px,3vw,18px)',textAlign:'center',whiteSpace:'nowrap',boxShadow:'0 3px 15px #000b'});
+ stage.appendChild(alert);setTimeout(()=>alert.remove(),3500);
+}
+function changeBattlefield(){
+ for(const child of [...world.children])if(child!==player)world.remove(child);
+ obstacles=[];arenaFloor.material=mat(sector%2===0?'#59616a':'#665b46');scene.background=new THREE.Color(sector%2===0?'#8799aa':'#b49a78');scene.fog.color.copy(scene.background);
+ buildArena();base=makeBase();world.add(base);
+ player.position.set(0,0,8.9);player.rotation.y=0;player.userData.turret.rotation.y=0;player.userData.hitCooldown=2.2;
 }
 function endGame(reason='Armor depleted'){if(!live)return;live=false;overlay.innerHTML='<h1>MISSION FAILED</h1><p>'+reason+'<br>Sector '+sector+' · Score '+score+' · Armor '+armor+'</p><button class="action" id="start">REDEPLOY</button>';overlay.classList.remove('hide');document.querySelector('#start').onclick=deploy}
 function update(dt){
@@ -125,7 +136,7 @@ function update(dt){
   if(remove){scene.remove(b.mesh);shots.splice(i,1)}
  }
  for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.life-=dt;e.mesh.scale.multiplyScalar(1+dt*2);e.mesh.material.opacity=Math.max(0,e.life/e.max);if(e.life<=0){scene.remove(e.mesh);effects.splice(i,1)}}
- if(bossPhase&&bossSpawned&&enemies.length===0){sector++;spawned=0;bossPhase=false;bossSpawned=false;spawnClock=2.0;player.position.set(0,0,8.9);player.rotation.y=0;player.userData.hitCooldown=1.8;}
+ if(bossPhase&&bossSpawned&&enemies.length===0){sector++;spawned=0;bossPhase=false;bossSpawned=false;spawnClock=2.5;changeBattlefield();}
  stats.textContent='SECTOR '+String(sector).padStart(2,'0')+' · SCORE '+String(score).padStart(6,'0')+' · ARMOR '+armor+' · '+(bossPhase?'BOSS BATTLE':'HOSTILES '+(enemies.length+Math.max(0,waveSize-spawned)));
 }
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);if(player){const target=new THREE.Vector3(player.position.x,0,player.position.z);camera.position.lerp(new THREE.Vector3(target.x,25,target.z+27),.045);camera.lookAt(target)}renderer.render(scene,camera)}
