@@ -60,30 +60,49 @@ function blockedAt(x,z,r=.62){if(Math.abs(x)>13||Math.abs(z)>13)return true;for(
 function drive(t,dir,speed,dt){
  const a={up:0,down:Math.PI,left:-Math.PI/2,right:Math.PI/2}[dir];if(a===undefined)return;
  let diff=Math.atan2(Math.sin(a-t.rotation.y),Math.cos(a-t.rotation.y));t.rotation.y+=THREE.MathUtils.clamp(diff,-dt*5.5,dt*5.5);
- const aligned=Math.abs(diff)<.55;if(aligned){const nx=t.position.x+Math.sin(t.rotation.y)*speed*dt,nz=t.position.z-Math.cos(t.rotation.y)*speed*dt;if(!blockedAt(nx,nz)&&(!enemies.some(e=>e!==t&&e.position.distanceTo(new THREE.Vector3(nx,0,nz))<1.25))){t.position.x=nx;t.position.z=nz;t.userData.movePhase+=dt*14;}}
+ const aligned=Math.abs(diff)<.55;if(aligned){const nx=t.position.x+Math.sin(t.rotation.y)*speed*dt,nz=t.position.z-Math.cos(t.rotation.y)*speed*dt;if(!blockedAt(nx,nz)&&(!enemies.some(e=>e!==t&&e.position.distanceTo(new THREE.Vector3(nx,0,nz))<1.25))&&(t===player||player.position.distanceTo(new THREE.Vector3(nx,0,nz))>1.25)){t.position.x=nx;t.position.z=nz;t.userData.movePhase+=dt*14;}}
  t.userData.turret.rotation.y=THREE.MathUtils.clamp(t.userData.turret.rotation.y,-.65,.65);
 }
 function fireTank(t,enemy=false){const muzzle=new THREE.Vector3(0,.95,-1.2);t.userData.turret.localToWorld(muzzle);const dir=new THREE.Vector3(0,0,-1).applyQuaternion(t.userData.turret.getWorldQuaternion(new THREE.Quaternion())).normalize();const geo=new THREE.SphereGeometry(.13,8,8),mesh=new THREE.Mesh(geo,mat(enemy?'#ff9b5d':'#e5f2ad',.25,.4));mesh.position.copy(muzzle);scene.add(mesh);shots.push({mesh,dir,enemy,life:3,damage:1})}
 function explosion(pos,big=false){const mesh=new THREE.Mesh(new THREE.SphereGeometry(big?.8:.42,12,12),new THREE.MeshBasicMaterial({color:'#ff9b48',transparent:true,opacity:.8}));mesh.position.copy(pos);scene.add(mesh);effects.push({mesh,life:.35,max:.35})}
 function damageObstacle(o){o.userData.hp--;if(o.userData.hp<=0){explosion(o.position.clone().add(new THREE.Vector3(0,.5,0)));world.remove(o);obstacles=obstacles.filter(x=>x!==o)}}
-function spawn(){const boss=sector%5===0&&spawned===0;const e=makeTank(true,boss);e.position.set(THREE.MathUtils.randInt(-11,11),0,-12.2);world.add(e);enemies.push(e);spawned++}
-function endGame(){live=false;overlay.innerHTML='<h1>MISSION FAILED</h1><p>Sector '+sector+' · Score '+score+' · Armor depleted</p><button class="action" id="start">REDEPLOY</button>';overlay.classList.remove('hide');document.querySelector('#start').onclick=deploy}
+function spawn(){
+ const boss=sector%5===0&&spawned===0;const e=makeTank(true,boss);
+ const lanes=[-11,-8,-5,0,5,8,11].sort(()=>Math.random()-.5);let chosen=null;
+ for(const x of lanes){if(!blockedAt(x,-12.1,.75)&&!enemies.some(other=>Math.hypot(other.position.x-x,other.position.z+12.1)<2.1)){chosen=x;break}}
+ if(chosen===null){world.remove(e);return false}
+ e.position.set(chosen,0,-12.1);world.add(e);enemies.push(e);spawned++;return true
+}
+function endGame(reason='Armor depleted'){if(!live)return;live=false;overlay.innerHTML='<h1>MISSION FAILED</h1><p>'+reason+'<br>Sector '+sector+' · Score '+score+' · Armor '+armor+'</p><button class="action" id="start">REDEPLOY</button>';overlay.classList.remove('hide');document.querySelector('#start').onclick=deploy}
 function update(dt){
  if(!live)return;
  let d=keys.ArrowUp||keys.w||touch.up?'up':keys.ArrowDown||keys.s||touch.down?'down':keys.ArrowLeft||keys.a||touch.left?'left':keys.ArrowRight||keys.d||touch.right?'right':null;
  if(d)drive(player,d,5.2,dt);
- rapid=Math.max(0,rapid-dt);shield=Math.max(0,shield-dt);fireClock-=dt;
+ rapid=Math.max(0,rapid-dt);shield=Math.max(0,shield-dt);fireClock-=dt;player.userData.hitCooldown=Math.max(0,(player.userData.hitCooldown||0)-dt);
  if(fireHeld||keys[' ']){if(fireClock<=0){fireTank(player);fireClock=rapid>0?.16:.42}}
- spawnClock-=dt;if(spawned<Math.min(4+sector,10)&&enemies.length<5&&spawnClock<=0){spawn();spawnClock=1.4}
- for(const e of enemies){let dx=player.position.x-e.position.x,dz=player.position.z-e.position.z;let dir=Math.abs(dx)>Math.abs(dz)?(dx>0?'right':'left'):(dz>0?'down':'up');e.userData.aiClock=(e.userData.aiClock||0)-dt;if(e.userData.aiClock<=0){drive(e,dir,e.userData.speed,dt*8);e.userData.aiClock=.2+Math.random()*.35}e.userData.fire-=dt;if(e.userData.fire<=0){e.userData.turret.rotation.y=0;fireTank(e,true);e.userData.fire=e.userData.boss?.85:1.7+Math.random()}}
+ spawnClock-=dt;if(spawned<Math.min(4+sector,10)&&enemies.length<5&&spawnClock<=0){if(!spawn())spawnClock=.45;else spawnClock=1.4}
+ for(const e of enemies){
+  const dx=player.position.x-e.position.x,dz=player.position.z-e.position.z;
+  const dir=Math.abs(dx)>Math.abs(dz)?(dx>0?'right':'left'):(dz>0?'down':'up');
+  drive(e,dir,e.userData.speed,dt);
+  const desiredWorldYaw=Math.atan2(-dx,-dz),desiredLocalYaw=desiredWorldYaw-e.rotation.y;
+  const yawDiff=Math.atan2(Math.sin(desiredLocalYaw-e.userData.turret.rotation.y),Math.cos(desiredLocalYaw-e.userData.turret.rotation.y));
+  e.userData.turret.rotation.y+=THREE.MathUtils.clamp(yawDiff,-dt*2.8,dt*2.8);
+  e.userData.fire-=dt;
+  if(e.userData.fire<=0&&Math.abs(yawDiff)<.35){fireTank(e,true);e.userData.fire=e.userData.boss?.95:1.8+Math.random()*.7}
+ }
  for(let i=shots.length-1;i>=0;i--){const b=shots[i];b.mesh.position.addScaledVector(b.dir,dt*17);b.life-=dt;let remove=b.life<=0||Math.abs(b.mesh.position.x)>15||Math.abs(b.mesh.position.z)>15;
   for(const o of [...obstacles])if(!remove&&b.mesh.position.distanceTo(new THREE.Vector3(o.position.x,.5,o.position.z))<.9){if(!b.enemy&&o.userData.kind==='brick')damageObstacle(o);remove=true}
-  if(!remove&&b.enemy&&b.mesh.position.distanceTo(player.position.clone().add(new THREE.Vector3(0,.5,0)))<.85){armor--;explosion(player.position.clone().add(new THREE.Vector3(0,.5,0)));remove=true;if(armor<=0)endGame()}
+  if(!remove&&b.enemy&&b.mesh.position.distanceTo(player.position.clone().add(new THREE.Vector3(0,.5,0)))<.85){
+   if((player.userData.hitCooldown||0)<=0){if(shield<=0)armor--;player.userData.hitCooldown=1.05;explosion(player.position.clone().add(new THREE.Vector3(0,.5,0)));if(armor<=0)endGame('Your tank was destroyed')}
+   remove=true;
+  }
+  if(!remove&&b.enemy&&b.mesh.position.distanceTo(new THREE.Vector3(0,.55,11.8))<1.55){explosion(new THREE.Vector3(0,.7,11.8),true);remove=true;endGame('Your command HQ was destroyed')}
   if(!remove&&!b.enemy){for(let j=enemies.length-1;j>=0;j--){const e=enemies[j];if(b.mesh.position.distanceTo(e.position.clone().add(new THREE.Vector3(0,.5,0)))<.95){e.userData.hp--;explosion(b.mesh.position.clone());remove=true;if(e.userData.hp<=0){score+=e.userData.boss?1500:150;explosion(e.position.clone().add(new THREE.Vector3(0,.5,0)),e.userData.boss);world.remove(e);enemies.splice(j,1)}break}}}
   if(remove){scene.remove(b.mesh);shots.splice(i,1)}
  }
  for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.life-=dt;e.mesh.scale.multiplyScalar(1+dt*2);e.mesh.material.opacity=Math.max(0,e.life/e.max);if(e.life<=0){scene.remove(e.mesh);effects.splice(i,1)}}
- if(spawned>=Math.min(4+sector,10)&&enemies.length===0){sector++;spawned=0;spawnClock=1.8;player.position.set(0,0,8.9);player.rotation.y=0}
+ if(spawned>=Math.min(4+sector,10)&&enemies.length===0){sector++;spawned=0;spawnClock=1.8;player.position.set(0,0,8.9);player.rotation.y=0;player.userData.hitCooldown=1.5}
  stats.textContent='SECTOR '+String(sector).padStart(2,'0')+' · SCORE '+String(score).padStart(6,'0')+' · ARMOR '+armor+' · HOSTILES '+(enemies.length+Math.max(0,Math.min(4+sector,10)-spawned));
 }
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);if(player){const target=new THREE.Vector3(player.position.x,0,player.position.z);camera.position.lerp(new THREE.Vector3(target.x,25,target.z+27),.045);camera.lookAt(target)}renderer.render(scene,camera)}
