@@ -85,11 +85,13 @@ function drive(t,dir,speed,dt){
 
 }
 function driveVector(t,x,z,speed,dt){
- const mag=Math.hypot(x,z);if(mag<.12)return;x/=mag;z/=mag;
+ const distance=Math.hypot(x,z);if(distance<.12)return;
+ // Keep steering direction normalized, but never multiply tank speed by the full distance to its target.
+ const moveScale=Math.min(1,distance/2.2);x/=distance;z/=distance;
  const desired=Math.atan2(-x,-z),diff=Math.atan2(Math.sin(desired-t.rotation.y),Math.cos(desired-t.rotation.y));
- t.rotation.y+=THREE.MathUtils.clamp(diff,-dt*8,dt*8);
- if(Math.abs(diff)<.85){const nx=t.position.x-Math.sin(t.rotation.y)*speed*mag*dt,nz=t.position.z-Math.cos(t.rotation.y)*speed*mag*dt;
- if(!blockedAt(nx,nz,.48)&&(!enemies.some(e=>e!==t&&e.position.distanceTo(new THREE.Vector3(nx,0,nz))<1.15))&&(t===player||player.position.distanceTo(new THREE.Vector3(nx,0,nz))>1.15)){t.position.x=nx;t.position.z=nz;t.userData.movePhase+=dt*14}}
+ t.rotation.y+=THREE.MathUtils.clamp(diff,-dt*5.5,dt*5.5);
+ if(Math.abs(diff)<.85){const step=speed*moveScale*dt;const nx=t.position.x-Math.sin(t.rotation.y)*step,nz=t.position.z-Math.cos(t.rotation.y)*step;const next=new THREE.Vector3(nx,0,nz);
+ if(!blockedAt(nx,nz,.48)&&(!enemies.some(e=>e!==t&&e.position.distanceTo(next)<1.15))&&(t===player||player.position.distanceTo(next)>1.15)){t.position.x=nx;t.position.z=nz;t.userData.movePhase+=dt*14}}
 }
 function fireTank(t,enemy=false){const muzzle=new THREE.Vector3(0,.06,-1.2);t.userData.turret.localToWorld(muzzle);const dir=new THREE.Vector3(0,0,-1).applyQuaternion(t.userData.turret.getWorldQuaternion(new THREE.Quaternion())).normalize();const geo=new THREE.SphereGeometry(.13,8,8),mesh=new THREE.Mesh(geo,mat(enemy?'#ff9b5d':'#e5f2ad',.25,.4));mesh.position.copy(muzzle);scene.add(mesh);shots.push({mesh,dir,enemy,life:3,damage:1})}
 function explosion(pos,big=false){const radius=big?1.05:.52;const mesh=new THREE.Mesh(new THREE.SphereGeometry(radius,14,12),new THREE.MeshBasicMaterial({color:'#ff9b48',transparent:true,opacity:.9}));mesh.position.copy(pos);scene.add(mesh);effects.push({mesh,life:.42,max:.42});const ring=new THREE.Mesh(new THREE.TorusGeometry(big?1.05:.55,.075,8,24),new THREE.MeshBasicMaterial({color:'#ffd17a',transparent:true,opacity:.95}));ring.rotation.x=Math.PI/2;ring.position.copy(pos);scene.add(ring);effects.push({mesh:ring,life:.38,max:.38});}
