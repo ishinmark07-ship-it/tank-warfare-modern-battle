@@ -14,7 +14,18 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const canvas=document.querySelector('#view'),stage=document.querySelector('#stage'),overlay=document.querySelector('#overlay'),stats=document.querySelector('#stats');
 let scene,camera,renderer,clock,player,enemies=[],shots=[],effects=[],obstacles=[],keys={},touch={},fireHeld=false,live=false,score=0,armor=3,sector=1,spawned=0,spawnClock=0,fireClock=0,bossPhase=false,bossSpawned=false,rapid=0,shield=0,base,world,arenaFloor,currentTheme;
-const LEVELS=[{name:'GREEN FRONTLINE',ground:'#526b45',sky:'#9aabb0',brick:'#93664a',steel:'#7e898c',enemy:'#9c9d91',boss:'#a84d38'},{name:'FROZEN WASTELAND',ground:'#b7c9cf',sky:'#829eaf',brick:'#718b99',steel:'#d2dce0',enemy:'#d7e2e5',boss:'#3e7fba'},{name:'DESERT STRIKE',ground:'#b99a62',sky:'#d5b98b',brick:'#9b6339',steel:'#8b8170',enemy:'#a58b59',boss:'#80502d'},{name:'TOXIC INDUSTRIAL ZONE',ground:'#596b43',sky:'#89956b',brick:'#765b45',steel:'#59646a',enemy:'#9ca45b',boss:'#a1a82f'},{name:'VOLCANIC WARZONE',ground:'#51413e',sky:'#79615d',brick:'#70433b',steel:'#77706d',enemy:'#a16b58',boss:'#d34c27'},{name:'NIGHT CITY',ground:'#303c50',sky:'#374b68',brick:'#53566b',steel:'#687b91',enemy:'#8299b6',boss:'#a45cc4'}];
+const LEVELS=[
+{name:'GREEN FRONTLINE',ground:'#526b45',sky:'#9aabb0',brick:'#93664a',steel:'#7e898c',enemy:'#9c9d91',boss:'#a84d38',bossName:'IRONCLAD'},
+{name:'FROZEN WASTELAND',ground:'#b7c9cf',sky:'#829eaf',brick:'#718b99',steel:'#d2dce0',enemy:'#d7e2e5',boss:'#3e7fba',bossName:'FROST TITAN'},
+{name:'DESERT STRIKE',ground:'#b99a62',sky:'#d5b98b',brick:'#9b6339',steel:'#8b8170',enemy:'#a58b59',boss:'#80502d',bossName:'SANDSTORM'},
+{name:'TOXIC INDUSTRIAL ZONE',ground:'#596b43',sky:'#89956b',brick:'#765b45',steel:'#59646a',enemy:'#9ca45b',boss:'#a1a82f',bossName:'TOXIC COLOSSUS'},
+{name:'VOLCANIC WARZONE',ground:'#51413e',sky:'#79615d',brick:'#70433b',steel:'#77706d',enemy:'#a16b58',boss:'#d34c27',bossName:'MAGMA BREAKER'},
+{name:'NIGHT CITY',ground:'#303c50',sky:'#374b68',brick:'#53566b',steel:'#687b91',enemy:'#8299b6',boss:'#a45cc4',bossName:'SHADOW REAPER'},
+{name:'JUNGLE AMBUSH',ground:'#294c35',sky:'#708c70',brick:'#66533d',steel:'#66786b',enemy:'#6f9a59',boss:'#b1a13d',bossName:'JUNGLE DEVASTATOR'},
+{name:'COASTAL FORTRESS',ground:'#456b78',sky:'#8bb5c3',brick:'#806e60',steel:'#718b98',enemy:'#7399a5',boss:'#d18b48',bossName:'DREADNOUGHT'},
+{name:'RUINED METROPOLIS',ground:'#55545b',sky:'#88858e',brick:'#76645d',steel:'#737b84',enemy:'#a0a0a5',boss:'#b54e67',bossName:'APOCALYPSE'},
+{name:'FINAL WARZONE',ground:'#292d32',sky:'#62646b',brick:'#574b4a',steel:'#8b8c90',enemy:'#b2a79c',boss:'#e04425',bossName:'OMEGA OVERLORD'}
+];
 const ARENA=28,half=ARENA/2;
 const mat=(color,roughness=.85,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const mats={ground:mat('#526b45'),ground2:mat('#465d3d'),brick:mat('#93664a'),steel:mat('#7e898c',.5,.45),track:mat('#202724',.95,.2),olive:mat('#7e985b'),enemy:mat('#9c9d91'),boss:mat('#a84d38'),dark:mat('#26332c'),metal:mat('#b9c4ad',.45,.65),water:mat('#28566c',.3,.25)};
@@ -42,7 +53,7 @@ function addObstacle(x,z,type){const g=new THREE.Group();g.position.set(x,0,z);i
 function addTree(x,z){const g=new THREE.Group();g.position.set(x,0,z);addBox(g,.35,1.1,.35,mat('#58452d'),0,.55,0);for(let j=0;j<3;j++){let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.75-j*.12,1),mat(j===1?'#355536':'#456a3d'));crown.position.set(0,1.15+j*.42,0);crown.castShadow=true;g.add(crown)}g.userData.kind='tree';world.add(g);obstacles.push(g)}
 function makeBase(){const g=new THREE.Group();g.position.set(0,0,11.8);addBox(g,3.1,.65,1.7,mat('#727c75'),0,.32,0);addBox(g,2.4,.55,1.25,mat('#b3b39a'),0,.85,0);addBox(g,1,.35,.2,mat('#253b3b'),0,.95,-.7);return g}
 function makeTank(isEnemy=false,boss=false){
- const g=new THREE.Group(),size=boss?2.25:1;
+ const g=new THREE.Group(),size=boss?2.25+Math.min((sector-1)*.075,.675):1;
  const hullmat=isEnemy?(boss?mats.boss:mats.enemy):mats.olive;
  addBox(g,1.12*size,.48*size,1.55*size,mats.track,0,.34,0);
  for(const x of [-.58,.58]){addBox(g,.2*size,.42*size,1.65*size,mats.track,x,.34,0);for(let k=-2;k<=2;k++){let wheel=new THREE.Mesh(new THREE.CylinderGeometry(.16*size,.16*size,.09,12),mat('#778079',.6,.45));wheel.rotation.z=Math.PI/2;wheel.position.set(x*1.17,.31,k*.28);wheel.castShadow=true;g.add(wheel)}}
@@ -51,8 +62,17 @@ function makeTank(isEnemy=false,boss=false){
  const dome=new THREE.Mesh(new THREE.CylinderGeometry(.42*size,.48*size,.32*size,10),isEnemy?(boss?mats.boss:mats.enemy):mat('#647b4a'));dome.castShadow=true;turret.add(dome);
  const barrel=addBox(turret,.15*size,.15*size,.95*size,mat('#39443d',.45,.65),0,.02*size,-.62*size);barrel.position.z=-.62*size;
  addBox(turret,.22*size,.18*size,.18*size,mat('#aeb9a5',.4,.55),0,.02*size,-1.08*size);
- if(boss){addBox(g,1.8,.28,.42,mat('#ffd36b',.35,.55),0,1.42*size,.55);addBox(g,.42,.5,.42,mat('#ffcf55',.3,.4),-.58*size,1.12*size,.15);addBox(g,.42,.5,.42,mat('#ffcf55',.3,.4),.58*size,1.12*size,.15);}
- g.userData={turret,barrel,isEnemy,boss,hp:boss?Math.min(3+Math.floor((sector-1)/2),8):1,speed:boss?2.5+Math.min(sector*.08,.8):3.4+Math.min(sector*.06,.7),fire:Math.random(),turn:0,movePhase:0,alive:true};
+ if(boss){
+  const armorColor=mat(sector>=9?'#f2d7a0':sector>=7?'#e0c16c':'#ffd36b',.35,.55);
+  addBox(g,1.8*size,.28*size,.42*size,armorColor,0,1.42*size,.55*size);
+  addBox(g,.42*size,.5*size,.42*size,armorColor,-.58*size,1.12*size,.15*size);
+  addBox(g,.42*size,.5*size,.42*size,armorColor,.58*size,1.12*size,.15*size);
+  if(sector>=2){addBox(g,.32*size,.72*size,.48*size,armorColor,-.72*size,.9*size,-.35*size);addBox(g,.32*size,.72*size,.48*size,armorColor,.72*size,.9*size,-.35*size)}
+  if(sector>=4){addBox(g,.28*size,.75*size,.35*size,armorColor,-.55*size,1.2*size,-.7*size);addBox(g,.28*size,.75*size,.35*size,armorColor,.55*size,1.2*size,-.7*size)}
+  if(sector>=7){addBox(g,.42*size,.65*size,.5*size,armorColor,0,1.35*size,.9*size);addBox(g,1.65*size,.2*size,.28*size,armorColor,0,.95*size,-.85*size)}
+  if(sector>=10){addBox(g,.5*size,.8*size,.5*size,mat('#ff3c20',.3,.5),0,1.75*size,0);addBox(g,.18*size,.18*size,1.35*size,armorColor,-.42*size,.12*size,-.8*size);addBox(g,.18*size,.18*size,1.35*size,armorColor,.42*size,.12*size,-.8*size)}
+}
+ g.userData={turret,barrel,isEnemy,boss,hp:boss?5+sector*2:1+Math.floor((sector-1)/3),speed:boss?2.5+Math.min(sector*.12,1.5):3.4+Math.min(sector*.1,1.2),fire:Math.random(),turn:0,movePhase:0,alive:true};
  return g;
 }
 function deploy(){if(player)world.remove(player);enemies.forEach(e=>world.remove(e));shots.forEach(s=>world.remove(s.mesh));effects.forEach(e=>world.remove(e.mesh));enemies=[];shots=[];effects=[];player=makeTank();player.position.set(0,0,8.9);world.add(player);score=0;armor=3;sector=1;changeBattlefield();spawned=0;spawnClock=0;bossPhase=false;bossSpawned=false;rapid=0;shield=0;live=true;overlay.classList.add('hide');stats.textContent='LEVEL 01 · SCORE 000000 · ARMOR 3'}
@@ -76,13 +96,13 @@ function explosion(pos,big=false){const mesh=new THREE.Mesh(new THREE.SphereGeom
 function damageObstacle(o){o.userData.hp--;if(o.userData.hp<=0){explosion(o.position.clone().add(new THREE.Vector3(0,.5,0)));world.remove(o);obstacles=obstacles.filter(x=>x!==o)}}
 function spawn(forceBoss=false){
  const boss=forceBoss;const e=makeTank(true,boss);
- const lanes=[-11,-8,-5,0,5,8,11].sort(()=>Math.random()-.5);let chosen=null;
- for(const x of lanes){if(!blockedAt(x,-12.1,.75)&&!enemies.some(other=>Math.hypot(other.position.x-x,other.position.z+12.1)<2.1)){chosen=x;break}}
+ const lanes=[-11,-8,-5,0,5,8,11].sort(()=>Math.random()-.5);let chosen=null;const spawnZ=boss?-10.5:-12.1;
+ for(const x of lanes){if(!blockedAt(x,spawnZ,boss?1.25:.75)&&!enemies.some(other=>Math.hypot(other.position.x-x,other.position.z-spawnZ)<(boss?3.4:2.1))){chosen=x;break}}
  if(chosen===null){world.remove(e);return false}
  e.position.set(chosen,0,boss?-10.5:-12.1);world.add(e);enemies.push(e);spawned++;if(boss){showBossAlert();}return true
 }
 function showBossAlert(){
- const alert=document.createElement('div');alert.id='bossAlert';alert.textContent='⚠ LEVEL '+String(sector).padStart(2,'0')+' BOSS INCOMING ⚠';
+ const alert=document.createElement('div');alert.id='bossAlert';alert.textContent='⚠ LEVEL '+String(sector).padStart(2,'0')+' — '+currentTheme.bossName+' INCOMING ⚠';
  Object.assign(alert.style,{position:'absolute',top:'12px',left:'50%',transform:'translateX(-50%)',zIndex:'5',padding:'9px 14px',border:'2px solid #ffbd62',borderRadius:'9px',background:'#5a1717eF',color:'#fff2c9',fontWeight:'1000',fontSize:'clamp(12px,3vw,18px)',textAlign:'center',whiteSpace:'nowrap',boxShadow:'0 3px 15px #000b'});
  stage.appendChild(alert);setTimeout(()=>alert.remove(),3500);
 }
@@ -116,7 +136,7 @@ function update(dt){
  rapid=Math.max(0,rapid-dt);shield=Math.max(0,shield-dt);fireClock-=dt;player.userData.hitCooldown=Math.max(0,(player.userData.hitCooldown||0)-dt);
  if(fireHeld||keys[' ']){if(fireClock<=0&&(!enemies.length||Math.abs(aimError)<.12)){fireTank(player);fireClock=rapid>0?.12:.24}}
  spawnClock-=dt;
- const waveSize=Math.min(4+sector,12);
+ const waveSize=Math.min(4+sector,14);
  if(!bossPhase&&spawned<waveSize&&enemies.length<5&&spawnClock<=0){if(!spawn(false))spawnClock=.45;else spawnClock=1.4}
  if(!bossPhase&&spawned>=waveSize&&enemies.length===0){bossPhase=true;bossSpawned=false;spawnClock=1.5}
  if(bossPhase&&!bossSpawned&&spawnClock<=0){if(spawn(true))bossSpawned=true;else spawnClock=.5}
@@ -128,7 +148,7 @@ function update(dt){
   const yawDiff=Math.atan2(Math.sin(desiredLocalYaw-e.userData.turret.rotation.y),Math.cos(desiredLocalYaw-e.userData.turret.rotation.y));
   e.userData.turret.rotation.y+=THREE.MathUtils.clamp(yawDiff,-dt*2.8,dt*2.8);
   e.userData.fire-=dt;
-  if(e.userData.fire<=0&&Math.abs(yawDiff)<.35){fireTank(e,true);e.userData.fire=e.userData.boss?.95:1.8+Math.random()*.7}
+  if(e.userData.fire<=0&&Math.abs(yawDiff)<.35){fireTank(e,true);e.userData.fire=e.userData.boss?Math.max(.42,1.05-sector*.045):Math.max(.65,2.0-sector*.12)+Math.random()*.35}
  }
  for(let i=shots.length-1;i>=0;i--){const b=shots[i];b.mesh.position.addScaledVector(b.dir,dt*17);b.life-=dt;let remove=b.life<=0||Math.abs(b.mesh.position.x)>15||Math.abs(b.mesh.position.z)>15;
   for(const o of [...obstacles])if(!remove&&b.mesh.position.distanceTo(new THREE.Vector3(o.position.x,.5,o.position.z))<.9){if(!b.enemy&&o.userData.kind==='brick')damageObstacle(o);remove=true}
@@ -141,7 +161,10 @@ function update(dt){
   if(remove){scene.remove(b.mesh);shots.splice(i,1)}
  }
  for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.life-=dt;e.mesh.scale.multiplyScalar(1+dt*2);e.mesh.material.opacity=Math.max(0,e.life/e.max);if(e.life<=0){scene.remove(e.mesh);effects.splice(i,1)}}
- if(bossPhase&&bossSpawned&&enemies.length===0){sector++;spawned=0;bossPhase=false;bossSpawned=false;spawnClock=2.5;changeBattlefield();}
+ if(bossPhase&&bossSpawned&&enemies.length===0){
+  if(sector>=10){live=false;overlay.innerHTML='<h1>VICTORY!</h1><p>You defeated all 10 level bosses and conquered every battlefield.<br>Final Score '+score+' · Armor '+armor+'</p><button class="action" id="start">PLAY AGAIN</button>';overlay.classList.remove('hide');document.querySelector('#start').onclick=deploy;}
+  else{sector++;spawned=0;bossPhase=false;bossSpawned=false;spawnClock=2.5;changeBattlefield();}
+}
  stats.textContent='LEVEL '+String(sector).padStart(2,'0')+' · SCORE '+String(score).padStart(6,'0')+' · ARMOR '+armor+' · '+(bossPhase?'BOSS BATTLE':'HOSTILES '+(enemies.length+Math.max(0,waveSize-spawned)));
 }
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);if(player){const target=new THREE.Vector3(player.position.x,0,player.position.z);camera.position.lerp(new THREE.Vector3(target.x,25,target.z+27),.045);camera.lookAt(target)}renderer.render(scene,camera)}
