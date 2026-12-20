@@ -51,7 +51,7 @@ function makeTank(isEnemy=false,boss=false){
  const barrel=addBox(turret,.15*size,.15*size,.95*size,mat('#39443d',.45,.65),0,.02*size,-.62*size);barrel.position.z=-.62*size;
  addBox(turret,.22*size,.18*size,.18*size,mat('#aeb9a5',.4,.55),0,.02*size,-1.08*size);
  if(boss){addBox(g,1.35,.18,.3,mat('#e3b46d'),0,1.13,.55)}
- g.userData={turret,barrel,isEnemy,boss,hp:boss?6:2,speed:boss?2.5:isEnemy?3.4:5,fire:Math.random(),turn:0,movePhase:0,alive:true};
+ g.userData={turret,barrel,isEnemy,boss,hp:boss?3:1,speed:boss?2.5:isEnemy?3.4:5,fire:Math.random(),turn:0,movePhase:0,alive:true};
  return g;
 }
 function deploy(){if(player)world.remove(player);enemies.forEach(e=>world.remove(e));shots.forEach(s=>world.remove(s.mesh));effects.forEach(e=>world.remove(e.mesh));enemies=[];shots=[];effects=[];player=makeTank();player.position.set(0,0,8.9);world.add(player);score=0;armor=3;sector=1;spawned=0;spawnClock=0;rapid=0;shield=0;live=true;overlay.classList.add('hide');stats.textContent='SECTOR 01 · SCORE 000000 · ARMOR 3'}
@@ -98,7 +98,7 @@ function update(dt){
   aimError=Math.atan2(Math.sin(desiredLocalYaw-player.userData.turret.rotation.y),Math.cos(desiredLocalYaw-player.userData.turret.rotation.y));
  }else{player.userData.turret.rotation.y=THREE.MathUtils.damp(player.userData.turret.rotation.y,0,5,dt)}
  rapid=Math.max(0,rapid-dt);shield=Math.max(0,shield-dt);fireClock-=dt;player.userData.hitCooldown=Math.max(0,(player.userData.hitCooldown||0)-dt);
- if(fireHeld||keys[' ']){if(fireClock<=0&&(!enemies.length||Math.abs(aimError)<.12)){fireTank(player);fireClock=rapid>0?.16:.42}}
+ if(fireHeld||keys[' ']){if(fireClock<=0&&(!enemies.length||Math.abs(aimError)<.12)){fireTank(player);fireClock=rapid>0?.12:.24}}
  spawnClock-=dt;if(spawned<Math.min(4+sector,10)&&enemies.length<5&&spawnClock<=0){if(!spawn())spawnClock=.45;else spawnClock=1.4}
  for(const e of enemies){
   const dx=player.position.x-e.position.x,dz=player.position.z-e.position.z;
