@@ -84,14 +84,22 @@ function drive(t,dir,speed,dt){
  const aligned=Math.abs(diff)<.85;if(aligned){const nx=t.position.x-Math.sin(t.rotation.y)*speed*dt,nz=t.position.z-Math.cos(t.rotation.y)*speed*dt;if(!blockedAt(nx,nz,.48)&&(!enemies.some(e=>e!==t&&e.position.distanceTo(new THREE.Vector3(nx,0,nz))<1.15))&&(t===player||player.position.distanceTo(new THREE.Vector3(nx,0,nz))>1.15)){t.position.x=nx;t.position.z=nz;t.userData.movePhase+=dt*14;}}
 
 }
-function driveVector(t,x,z,speed,dt){
+function driveVector(t,x,z,speed,dt,avoid=false){
  const distance=Math.hypot(x,z);if(distance<.12)return;
- // Keep steering direction normalized, but never multiply tank speed by the full distance to its target.
+ // Normalize pursuit/joystick input and scale movement smoothly near the target.
  const moveScale=Math.min(1,distance/2.2);x/=distance;z/=distance;
  const desired=Math.atan2(-x,-z),diff=Math.atan2(Math.sin(desired-t.rotation.y),Math.cos(desired-t.rotation.y));
  t.rotation.y+=THREE.MathUtils.clamp(diff,-dt*8,dt*8);
- if(Math.abs(diff)<.85){const step=speed*moveScale*dt;const nx=t.position.x-Math.sin(t.rotation.y)*step,nz=t.position.z-Math.cos(t.rotation.y)*step;const next=new THREE.Vector3(nx,0,nz);
- if(!blockedAt(nx,nz,.48)&&(!enemies.some(e=>e!==t&&e.position.distanceTo(next)<1.15))&&(t===player||player.position.distanceTo(next)>1.15)){t.position.x=nx;t.position.z=nz;t.userData.movePhase+=dt*14}}
+ const step=speed*moveScale*dt;
+ function clearAt(angle){
+  const nx=t.position.x-Math.sin(angle)*step,nz=t.position.z-Math.cos(angle)*step,next=new THREE.Vector3(nx,0,nz);
+  return !blockedAt(nx,nz,.48)&&(!enemies.some(e=>e!==t&&e.position.distanceTo(next)<1.15))&&(t===player||player.position.distanceTo(next)>1.15)?{nx,nz}:null;
+ }
+ if(Math.abs(diff)<.85){
+  let move=clearAt(t.rotation.y);
+  // Enemy tanks try angled sidesteps when a wall or another tank blocks their direct route.
+  if(!move&&avoid){for(const turn of [.55,-.55,1.0,-1.0,1.45,-1.45]){move=clearAt(t.rotation.y+turn);if(move){t.rotation.y+=turn;break}}}
+  if(move){t.position.x=move.nx;t.position.z=move.nz;t.userData.movePhase+=dt*14}
 }
 function fireTank(t,enemy=false){const muzzle=new THREE.Vector3(0,.06,-1.2);t.userData.turret.localToWorld(muzzle);const dir=new THREE.Vector3(0,0,-1).applyQuaternion(t.userData.turret.getWorldQuaternion(new THREE.Quaternion())).normalize();const geo=new THREE.SphereGeometry(.13,8,8),mesh=new THREE.Mesh(geo,mat(enemy?'#ff9b5d':'#e5f2ad',.25,.4));mesh.position.copy(muzzle);scene.add(mesh);shots.push({mesh,dir,enemy,life:3,damage:1})}
 function explosion(pos,big=false){const radius=big?1.05:.52;const mesh=new THREE.Mesh(new THREE.SphereGeometry(radius,14,12),new THREE.MeshBasicMaterial({color:'#ff9b48',transparent:true,opacity:.9}));mesh.position.copy(pos);scene.add(mesh);effects.push({mesh,life:.42,max:.42});const ring=new THREE.Mesh(new THREE.TorusGeometry(big?1.05:.55,.075,8,24),new THREE.MeshBasicMaterial({color:'#ffd17a',transparent:true,opacity:.95}));ring.rotation.x=Math.PI/2;ring.position.copy(pos);scene.add(ring);effects.push({mesh:ring,life:.38,max:.38});}
@@ -148,7 +156,7 @@ function update(dt){
  for(const e of enemies){
   const dx=player.position.x-e.position.x,dz=player.position.z-e.position.z;
   // Smooth pursuit makes enemy tanks steer toward the player instead of snapping to four directions.
-  driveVector(e,dx,dz,e.userData.speed,dt);
+  driveVector(e,dx,dz,e.userData.speed,dt,true);
   const desiredWorldYaw=Math.atan2(-dx,-dz),desiredLocalYaw=desiredWorldYaw-e.rotation.y;
   const yawDiff=Math.atan2(Math.sin(desiredLocalYaw-e.userData.turret.rotation.y),Math.cos(desiredLocalYaw-e.userData.turret.rotation.y));
   e.userData.turret.rotation.y+=THREE.MathUtils.clamp(yawDiff,-dt*2.8,dt*2.8);
