@@ -55,7 +55,7 @@ function makeTank(isEnemy=false,boss=false){
  g.userData={turret,barrel,isEnemy,boss,hp:boss?Math.min(3+Math.floor((sector-1)/2),8):1,speed:boss?2.5+Math.min(sector*.08,.8):3.4+Math.min(sector*.06,.7),fire:Math.random(),turn:0,movePhase:0,alive:true};
  return g;
 }
-function deploy(){if(player)world.remove(player);enemies.forEach(e=>world.remove(e));shots.forEach(s=>world.remove(s.mesh));effects.forEach(e=>world.remove(e.mesh));enemies=[];shots=[];effects=[];player=makeTank();player.position.set(0,0,8.9);world.add(player);score=0;armor=3;sector=1;spawned=0;spawnClock=0;bossPhase=false;bossSpawned=false;rapid=0;shield=0;live=true;overlay.classList.add('hide');stats.textContent='LEVEL 01 · SCORE 000000 · ARMOR 3'}
+function deploy(){if(player)world.remove(player);enemies.forEach(e=>world.remove(e));shots.forEach(s=>world.remove(s.mesh));effects.forEach(e=>world.remove(e.mesh));enemies=[];shots=[];effects=[];player=makeTank();player.position.set(0,0,8.9);world.add(player);score=0;armor=3;sector=1;changeBattlefield();spawned=0;spawnClock=0;bossPhase=false;bossSpawned=false;rapid=0;shield=0;live=true;overlay.classList.add('hide');stats.textContent='LEVEL 01 · SCORE 000000 · ARMOR 3'}
 function angleTo(dx,dz){return Math.atan2(dx,dz)}
 function blockedAt(x,z,r=.62){if(Math.abs(x)>13||Math.abs(z)>13)return true;for(const o of obstacles){let dx=x-o.position.x,dz=z-o.position.z;if(Math.abs(dx)<r+.72&&Math.abs(dz)<r+.72)return true}return false}
 function drive(t,dir,speed,dt){
