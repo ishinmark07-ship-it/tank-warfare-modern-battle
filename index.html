@@ -22,7 +22,7 @@
 (()=>{
 const c=document.getElementById('game'),ctx=c.getContext('2d'),overlay=document.getElementById('overlay'),stats=document.getElementById('stats');
 const W=624,T=39,COLS=16,ROWS=16;
-let map=[],player,enemies=[],bullets=[],particles=[],sector=1,score=0,armor=3,running=false,paused=false,last=0,spawn=0,keys={},touch={},fireHeld=false,baseAlive=true,flash=0;
+let map=[],player,enemies=[],bullets=[],particles=[],sector=1,score=0,armor=3,running=false,paused=false,last=0,spawnCount=0,spawnTimer=0,keys={},touch={},fireHeld=false,baseAlive=true,flash=0;
 const colors={grass:'#4c6044',dark:'#344737',brick:'#91664a',steel:'#758187',water:'#345e70',tree:'#243d2b'};
 function rand(n){return Math.floor(Math.random()*n)}
 function cell(x,y){return map[y]?.[x]}
@@ -40,7 +40,7 @@ function makeMap(){
 }
 function reset(){
  makeMap();player={x:W/2-19.5,y:W-95,w:29,h:29,dir:'up',cool:0,inv:2};
- enemies=[];bullets=[];particles=[];spawn=0;baseAlive=true;running=true;paused=false;overlay.classList.add('hidden');last=performance.now();
+ enemies=[];bullets=[];particles=[];spawnCount=0;spawnTimer=0;score=0;sector=1;armor=3;baseAlive=true;running=true;paused=false;overlay.classList.add('hidden');last=performance.now();
 }
 function rect(x,y,w,h,col){ctx.fillStyle=col;ctx.fillRect(x,y,w,h)}
 function drawTank(t,enemy=false,boss=false){
@@ -108,11 +108,11 @@ function hitBullet(b){
  return false;
 }
 function spawnEnemy(){
- let boss=sector%5===0&&enemies.length===0&&spawn===0;
+ let boss=sector%5===0&&enemies.length===0&&spawnCount===0;
  let x=(2+rand(12))*T,y=T+3;
  if(blocked(x,y,29,29))return;
  enemies.push({x,y,w:boss?35:29,h:boss?35:29,dir:'down',cool:1+Math.random()*1.5,hp:boss?8:sector>5?2:1,boss,move:0});
- spawn++;
+ spawnCount++;
 }
 function update(dt){
  if(!running)return;
@@ -120,7 +120,7 @@ function update(dt){
  if(dir)move(player,dir,175*dt);
  player.cool-=dt;player.inv=Math.max(0,player.inv-dt);
  if((fireHeld||keys[' '])&&player.cool<=0){shoot(player);player.cool=.28}
- if(spawn<Math.min(3+sector,9)&&enemies.length<4){spawn-=dt;if(spawn<=0){spawnEnemy();spawn=.8+Math.random()*1.1}}
+ if(spawnCount<Math.min(3+sector,9)&&enemies.length<4){spawnTimer-=dt;if(spawnTimer<=0){spawnEnemy();spawnTimer=.8+Math.random()*1.1}}
  enemies.forEach(e=>{
   e.cool-=dt;e.move-=dt;
   if(e.move<=0){let choices=['down','left','right','up'];e.dir=choices[rand(choices.length)];e.move=.6+Math.random()*1.3}
@@ -129,7 +129,7 @@ function update(dt){
  });
  for(let i=bullets.length-1;i>=0;i--){let b=bullets[i];b.x+=b.vx;b.y+=b.vy;b.life--;if(b.life<=0||b.x<0||b.x>W||b.y<0||b.y>W||hitBullet(b))bullets.splice(i,1)}
  particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vx*=.96;p.vy*=.96;p.life--});particles=particles.filter(p=>p.life>0);
- if(spawn>=Math.min(3+sector,9)&&enemies.length===0){sector++;spawn=0;makeMap();player.x=W/2-15;player.y=W-95;player.inv=2;bullets=[]}
+ if(spawnCount>=Math.min(3+sector,9)&&enemies.length===0){sector++;spawnCount=0;spawnTimer=0;makeMap();player.x=W/2-15;player.y=W-95;player.inv=2;bullets=[]}
  stats.textContent='SECTOR '+String(sector).padStart(2,'0')+' · SCORE '+String(score).padStart(6,'0')+' · ARMOR '+armor;
 }
 function end(win){running=false;overlay.classList.remove('hidden');overlay.innerHTML='<h1>'+(win?'SECTOR CLEARED':'MISSION FAILED')+'</h1><p>Sector '+sector+' · Score '+score+'<br>'+(baseAlive?'HQ status: operational':'HQ destroyed')+'</p><button class="action" id="start">REDEPLOY</button><p>Tap redeploy to try again.</p>';document.getElementById('start').onclick=reset}
