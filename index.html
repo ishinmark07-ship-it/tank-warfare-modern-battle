@@ -13,7 +13,8 @@
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const canvas=document.querySelector('#view'),stage=document.querySelector('#stage'),overlay=document.querySelector('#overlay'),stats=document.querySelector('#stats');
-let scene,camera,renderer,clock,player,enemies=[],shots=[],effects=[],obstacles=[],keys={},touch={},fireHeld=false,live=false,score=0,armor=3,sector=1,spawned=0,spawnClock=0,fireClock=0,bossPhase=false,bossSpawned=false,rapid=0,shield=0,base,world,arenaFloor;
+let scene,camera,renderer,clock,player,enemies=[],shots=[],effects=[],obstacles=[],keys={},touch={},fireHeld=false,live=false,score=0,armor=3,sector=1,spawned=0,spawnClock=0,fireClock=0,bossPhase=false,bossSpawned=false,rapid=0,shield=0,base,world,arenaFloor,currentTheme;
+const LEVELS=[{name:'GREEN FRONTLINE',ground:'#526b45',sky:'#9aabb0',brick:'#93664a',steel:'#7e898c',enemy:'#9c9d91',boss:'#a84d38'},{name:'FROZEN WASTELAND',ground:'#b7c9cf',sky:'#829eaf',brick:'#718b99',steel:'#d2dce0',enemy:'#d7e2e5',boss:'#3e7fba'},{name:'DESERT STRIKE',ground:'#b99a62',sky:'#d5b98b',brick:'#9b6339',steel:'#8b8170',enemy:'#a58b59',boss:'#80502d'},{name:'TOXIC INDUSTRIAL ZONE',ground:'#596b43',sky:'#89956b',brick:'#765b45',steel:'#59646a',enemy:'#9ca45b',boss:'#a1a82f'},{name:'VOLCANIC WARZONE',ground:'#51413e',sky:'#79615d',brick:'#70433b',steel:'#77706d',enemy:'#a16b58',boss:'#d34c27'},{name:'NIGHT CITY',ground:'#303c50',sky:'#374b68',brick:'#53566b',steel:'#687b91',enemy:'#8299b6',boss:'#a45cc4'}];
 const ARENA=28,half=ARENA/2;
 const mat=(color,roughness=.85,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const mats={ground:mat('#526b45'),ground2:mat('#465d3d'),brick:mat('#93664a'),steel:mat('#7e898c',.5,.45),track:mat('#202724',.95,.2),olive:mat('#7e985b'),enemy:mat('#9c9d91'),boss:mat('#a84d38'),dark:mat('#26332c'),metal:mat('#b9c4ad',.45,.65),water:mat('#28566c',.3,.25)};
@@ -51,10 +52,10 @@ function makeTank(isEnemy=false,boss=false){
  const barrel=addBox(turret,.15*size,.15*size,.95*size,mat('#39443d',.45,.65),0,.02*size,-.62*size);barrel.position.z=-.62*size;
  addBox(turret,.22*size,.18*size,.18*size,mat('#aeb9a5',.4,.55),0,.02*size,-1.08*size);
  if(boss){addBox(g,1.8,.28,.42,mat('#ffd36b',.35,.55),0,1.42*size,.55);addBox(g,.42,.5,.42,mat('#ffcf55',.3,.4),-.58*size,1.12*size,.15);addBox(g,.42,.5,.42,mat('#ffcf55',.3,.4),.58*size,1.12*size,.15);}
- g.userData={turret,barrel,isEnemy,boss,hp:boss?3:1,speed:boss?2.5:isEnemy?3.4:5,fire:Math.random(),turn:0,movePhase:0,alive:true};
+ g.userData={turret,barrel,isEnemy,boss,hp:boss?Math.min(3+Math.floor((sector-1)/2),8):1,speed:boss?2.5+Math.min(sector*.08,.8):3.4+Math.min(sector*.06,.7),fire:Math.random(),turn:0,movePhase:0,alive:true};
  return g;
 }
-function deploy(){if(player)world.remove(player);enemies.forEach(e=>world.remove(e));shots.forEach(s=>world.remove(s.mesh));effects.forEach(e=>world.remove(e.mesh));enemies=[];shots=[];effects=[];player=makeTank();player.position.set(0,0,8.9);world.add(player);score=0;armor=3;sector=1;spawned=0;spawnClock=0;bossPhase=false;bossSpawned=false;rapid=0;shield=0;live=true;overlay.classList.add('hide');stats.textContent='SECTOR 01 · SCORE 000000 · ARMOR 3'}
+function deploy(){if(player)world.remove(player);enemies.forEach(e=>world.remove(e));shots.forEach(s=>world.remove(s.mesh));effects.forEach(e=>world.remove(e.mesh));enemies=[];shots=[];effects=[];player=makeTank();player.position.set(0,0,8.9);world.add(player);score=0;armor=3;sector=1;spawned=0;spawnClock=0;bossPhase=false;bossSpawned=false;rapid=0;shield=0;live=true;overlay.classList.add('hide');stats.textContent='LEVEL 01 · SCORE 000000 · ARMOR 3'}
 function angleTo(dx,dz){return Math.atan2(dx,dz)}
 function blockedAt(x,z,r=.62){if(Math.abs(x)>13||Math.abs(z)>13)return true;for(const o of obstacles){let dx=x-o.position.x,dz=z-o.position.z;if(Math.abs(dx)<r+.72&&Math.abs(dz)<r+.72)return true}return false}
 function drive(t,dir,speed,dt){
@@ -81,16 +82,20 @@ function spawn(forceBoss=false){
  e.position.set(chosen,0,boss?-10.5:-12.1);world.add(e);enemies.push(e);spawned++;if(boss){showBossAlert();}return true
 }
 function showBossAlert(){
- const alert=document.createElement('div');alert.id='bossAlert';alert.textContent='⚠ GIANT BOSS TANK INCOMING ⚠';
+ const alert=document.createElement('div');alert.id='bossAlert';alert.textContent='⚠ LEVEL '+String(sector).padStart(2,'0')+' BOSS INCOMING ⚠';
  Object.assign(alert.style,{position:'absolute',top:'12px',left:'50%',transform:'translateX(-50%)',zIndex:'5',padding:'9px 14px',border:'2px solid #ffbd62',borderRadius:'9px',background:'#5a1717eF',color:'#fff2c9',fontWeight:'1000',fontSize:'clamp(12px,3vw,18px)',textAlign:'center',whiteSpace:'nowrap',boxShadow:'0 3px 15px #000b'});
  stage.appendChild(alert);setTimeout(()=>alert.remove(),3500);
 }
 function changeBattlefield(){
- for(const child of [...world.children])if(child!==player)world.remove(child);
- obstacles=[];arenaFloor.material=mat(sector%2===0?'#59616a':'#665b46');scene.background=new THREE.Color(sector%2===0?'#8799aa':'#b49a78');scene.fog.color.copy(scene.background);
- buildArena();base=makeBase();world.add(base);
- player.position.set(0,0,8.9);player.rotation.y=0;player.userData.turret.rotation.y=0;player.userData.hitCooldown=2.2;
+  // Preserve player, score and armor while replacing the previous level.
+  for(const child of [...world.children])if(child!==player)world.remove(child);
+  shots.forEach(s=>scene.remove(s.mesh));shots=[];effects.forEach(e=>scene.remove(e.mesh));effects=[];enemies=[];obstacles=[];
+  currentTheme=LEVELS[(sector-1)%LEVELS.length];arenaFloor.material=mat(currentTheme.ground);scene.background=new THREE.Color(currentTheme.sky);scene.fog.color.copy(scene.background);
+  buildArena();base=makeBase();world.add(base);
+  player.position.set(0,0,8.9);player.rotation.y=0;player.userData.turret.rotation.y=0;player.userData.hitCooldown=2.2;
+  showLevelBanner();
 }
+function showLevelBanner(){const banner=document.createElement('div');banner.textContent='LEVEL '+String(sector).padStart(2,'0')+' — '+currentTheme.name;Object.assign(banner.style,{position:'absolute',top:'50%',left:'50%',transform:'translate(-50%,-50%)',zIndex:'6',padding:'16px 20px',border:'2px solid #e6d99b',borderRadius:'12px',background:'#101b20ed',color:'#fff3c5',fontWeight:'1000',fontSize:'clamp(17px,5vw,25px)',textAlign:'center',boxShadow:'0 5px 25px #000b',width:'max-content',maxWidth:'90%'});stage.appendChild(banner);setTimeout(()=>banner.remove(),2600)}
 function endGame(reason='Armor depleted'){if(!live)return;live=false;overlay.innerHTML='<h1>MISSION FAILED</h1><p>'+reason+'<br>Sector '+sector+' · Score '+score+' · Armor '+armor+'</p><button class="action" id="start">REDEPLOY</button>';overlay.classList.remove('hide');document.querySelector('#start').onclick=deploy}
 function update(dt){
  if(!live)return;
@@ -111,7 +116,7 @@ function update(dt){
  rapid=Math.max(0,rapid-dt);shield=Math.max(0,shield-dt);fireClock-=dt;player.userData.hitCooldown=Math.max(0,(player.userData.hitCooldown||0)-dt);
  if(fireHeld||keys[' ']){if(fireClock<=0&&(!enemies.length||Math.abs(aimError)<.12)){fireTank(player);fireClock=rapid>0?.12:.24}}
  spawnClock-=dt;
- const waveSize=Math.min(4+sector,10);
+ const waveSize=Math.min(4+sector,12);
  if(!bossPhase&&spawned<waveSize&&enemies.length<5&&spawnClock<=0){if(!spawn(false))spawnClock=.45;else spawnClock=1.4}
  if(!bossPhase&&spawned>=waveSize&&enemies.length===0){bossPhase=true;bossSpawned=false;spawnClock=1.5}
  if(bossPhase&&!bossSpawned&&spawnClock<=0){if(spawn(true))bossSpawned=true;else spawnClock=.5}
@@ -137,7 +142,7 @@ function update(dt){
  }
  for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.life-=dt;e.mesh.scale.multiplyScalar(1+dt*2);e.mesh.material.opacity=Math.max(0,e.life/e.max);if(e.life<=0){scene.remove(e.mesh);effects.splice(i,1)}}
  if(bossPhase&&bossSpawned&&enemies.length===0){sector++;spawned=0;bossPhase=false;bossSpawned=false;spawnClock=2.5;changeBattlefield();}
- stats.textContent='SECTOR '+String(sector).padStart(2,'0')+' · SCORE '+String(score).padStart(6,'0')+' · ARMOR '+armor+' · '+(bossPhase?'BOSS BATTLE':'HOSTILES '+(enemies.length+Math.max(0,waveSize-spawned)));
+ stats.textContent='LEVEL '+String(sector).padStart(2,'0')+' · SCORE '+String(score).padStart(6,'0')+' · ARMOR '+armor+' · '+(bossPhase?'BOSS BATTLE':'HOSTILES '+(enemies.length+Math.max(0,waveSize-spawned)));
 }
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);if(player){const target=new THREE.Vector3(player.position.x,0,player.position.z);camera.position.lerp(new THREE.Vector3(target.x,25,target.z+27),.045);camera.lookAt(target)}renderer.render(scene,camera)}
 document.querySelector('#start').onclick=()=>{if(!scene){return}deploy()};
