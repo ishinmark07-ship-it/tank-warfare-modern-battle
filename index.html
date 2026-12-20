@@ -110,7 +110,7 @@ function changeBattlefield(){
   // Preserve player, score and armor while replacing the previous level.
   for(const child of [...world.children])if(child!==player)world.remove(child);
   shots.forEach(s=>scene.remove(s.mesh));shots=[];effects.forEach(e=>scene.remove(e.mesh));effects=[];enemies=[];obstacles=[];
-  currentTheme=LEVELS[(sector-1)%LEVELS.length];arenaFloor.material=mat(currentTheme.ground);scene.background=new THREE.Color(currentTheme.sky);scene.fog.color.copy(scene.background);
+  currentTheme=LEVELS[(sector-1)%LEVELS.length];arenaFloor.material.color.set(currentTheme.ground);mats.ground.color.set(currentTheme.ground);mats.ground2.color.set(currentTheme.ground);mats.brick.color.set(currentTheme.brick);mats.steel.color.set(currentTheme.steel);mats.enemy.color.set(currentTheme.enemy);mats.boss.color.set(currentTheme.boss);scene.background=new THREE.Color(currentTheme.sky);scene.fog.color.copy(scene.background);
   buildArena();base=makeBase();world.add(base);
   player.position.set(0,0,8.9);player.rotation.y=0;player.userData.turret.rotation.y=0;player.userData.hitCooldown=2.2;
   showLevelBanner();
@@ -142,8 +142,8 @@ function update(dt){
  if(bossPhase&&!bossSpawned&&spawnClock<=0){if(spawn(true))bossSpawned=true;else spawnClock=.5}
  for(const e of enemies){
   const dx=player.position.x-e.position.x,dz=player.position.z-e.position.z;
-  const dir=Math.abs(dx)>Math.abs(dz)?(dx>0?'right':'left'):(dz>0?'down':'up');
-  drive(e,dir,e.userData.speed,dt);
+  // Smooth pursuit makes enemy tanks steer toward the player instead of snapping to four directions.
+  driveVector(e,dx,dz,e.userData.speed,dt);
   const desiredWorldYaw=Math.atan2(-dx,-dz),desiredLocalYaw=desiredWorldYaw-e.rotation.y;
   const yawDiff=Math.atan2(Math.sin(desiredLocalYaw-e.userData.turret.rotation.y),Math.cos(desiredLocalYaw-e.userData.turret.rotation.y));
   e.userData.turret.rotation.y+=THREE.MathUtils.clamp(yawDiff,-dt*2.8,dt*2.8);
