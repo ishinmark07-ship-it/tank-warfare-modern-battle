@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101820">
+<title>Tank Warfare: Modern Battle</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#eef3e8;font-family:system-ui,Arial;touch-action:none}body{display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 20%,#263642,#0b1118 70%)}#app{width:min(100vw,760px);height:100dvh;max-height:100dvh;display:flex;flex-direction:column;gap:6px;padding:7px}header{display:flex;justify-content:space-between;align-items:center;font-weight:800;letter-spacing:.08em;font-size:clamp(12px,3vw,17px);min-height:28px}.stat{color:#c6d5c3;font-size:12px;letter-spacing:0}#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#080e13;border:2px solid #566a70;border-radius:10px;overflow:hidden;box-shadow:0 12px 35px #0009}canvas{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}#overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:#081018df;gap:12px}#overlay.hidden{display:none}h1{font-size:clamp(25px,7vw,42px);line-height:1.05;margin:0;color:#d6e6cf;text-shadow:0 3px #243b2c}#overlay p{max-width:390px;color:#b9c7c2;font-size:14px;line-height:1.5;margin:0}.action{border:1px solid #b8d0a1;background:linear-gradient(#607e4d,#344c35);color:white;border-radius:8px;padding:12px 28px;font-weight:900;font-size:16px;letter-spacing:.08em;box-shadow:0 4px #18281d;touch-action:manipulation}#controls{height:clamp(118px,23vh,165px);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:3px 8px 7px}.dpad{display:grid;grid-template-columns:repeat(3,clamp(42px,12vw,62px));grid-template-rows:repeat(3,clamp(34px,8vh,48px));gap:4px}.ctrl{border:1px solid #71847c;border-radius:9px;background:linear-gradient(#394b50,#1b292f);color:#eaf2e8;font-size:21px;font-weight:900;box-shadow:0 3px #080d10;touch-action:none;user-select:none}.ctrl:active,.ctrl.active{background:#728d52;transform:translateY(2px);box-shadow:0 1px #080d10}.up{grid-column:2}.left{grid-column:1;grid-row:2}.right{grid-column:3;grid-row:2}.down{grid-column:2;grid-row:3}.fire{width:clamp(82px,24vw,120px);height:clamp(82px,24vw,120px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#d17b52,#783326 70%);border:3px solid #d99b75;font-size:16px;box-shadow:0 5px #321b17}.hint{font-size:10px;color:#8ea09a;text-align:center;min-height:12px}
+</style>
+</head>
+<body>
+<div id="app">
+<header><span>▰ TANK WARFARE</span><span class="stat" id="stats">SECTOR 01 · SCORE 000000 · ARMOR 3</span></header>
+<div id="stage"><canvas id="game" width="624" height="624"></canvas><div id="overlay"><h1>TANK WARFARE<br>MODERN BATTLE</h1><p>Defend your command base. Destroy enemy armor, use cover, and survive each sector. Boss armor appears every fifth sector.</p><button class="action" id="start">DEPLOY</button><p>Touch controls · Landscape or portrait · Keyboard: WASD / arrows + Space</p></div></div>
+<div id="controls">
+<div class="dpad"><button class="ctrl up" data-dir="up">▲</button><button class="ctrl left" data-dir="left">◀</button><button class="ctrl right" data-dir="right">▶</button><button class="ctrl down" data-dir="down">▼</button></div>
+<button class="ctrl fire" id="fire">FIRE</button>
+</div><div class="hint">HOLD a direction to move · HOLD FIRE to engage · Protect the HQ</div>
+</div>
+<script>
+(()=>{
+const c=document.getElementById('game'),ctx=c.getContext('2d'),overlay=document.getElementById('overlay'),stats=document.getElementById('stats');
+const W=624,T=39,COLS=16,ROWS=16;
+let map=[],player,enemies=[],bullets=[],particles=[],sector=1,score=0,armor=3,running=false,paused=false,last=0,spawn=0,keys={},touch={},fireHeld=false,baseAlive=true,flash=0;
+const colors={grass:'#4c6044',dark:'#344737',brick:'#91664a',steel:'#758187',water:'#345e70',tree:'#243d2b'};
+function rand(n){return Math.floor(Math.random()*n)}
+function cell(x,y){return map[y]?.[x]}
+function makeMap(){
+ map=Array.from({length:ROWS},(_,y)=>Array.from({length:COLS},(_,x)=>{
+  if(x===0||y===0||x===15||y===15)return 2;
+  if(x>=7&&x<=8&&y>=12)return 0;
+  let r=Math.random();
+  if(y>11&&x>5&&x<10)return 0;
+  if(r<.105)return 1;if(r<.145)return 2;if(r<.20)return 3;if(r<.26)return 4;return 0;
+ }));
+ // Clear deployment lane and HQ approach
+ for(let y=10;y<15;y++)for(let x=6;x<10;x++)map[y][x]=0;
+ for(let x=6;x<10;x++)map[14][x]=0;
+}
+function reset(){
+ makeMap();player={x:W/2-19.5,y:W-95,w:29,h:29,dir:'up',cool:0,inv:2};
+ enemies=[];bullets=[];particles=[];spawn=0;baseAlive=true;running=true;paused=false;overlay.classList.add('hidden');last=performance.now();
+}
+function rect(x,y,w,h,col){ctx.fillStyle=col;ctx.fillRect(x,y,w,h)}
+function drawTank(t,enemy=false,boss=false){
+ ctx.save();ctx.translate(t.x+t.w/2,t.y+t.h/2);let a={up:-Math.PI/2,right:0,down:Math.PI/2,left:Math.PI}[t.dir]||-Math.PI/2;ctx.rotate(a);
+ let body=enemy?(boss?'#a34b39':'#a0a69b'):'#8ea76c',edge=enemy?'#4b2925':'#34432d';
+ rect(-t.w*.53,-t.h*.42,t.w*1.06,t.h*.84,edge);rect(-t.w*.38,-t.h*.36,t.w*.76,t.h*.72,body);
+ rect(-t.w*.23,-t.h*.23,t.w*.46,t.h*.46,boss?'#d18b58':'#52664a');
+ rect(-3,-t.h*.65,6,t.h*.72,'#c1c8ad');rect(-2,-t.h*.72,4,t.h*.28,'#343c38');
+ rect(-t.w*.43,-t.h*.31,5,t.h*.62,'#202a28');rect(t.w*.43-5,-t.h*.31,5,t.h*.62,'#202a28');
+ ctx.restore();
+ if(t.inv>0){ctx.strokeStyle='#d9edaa';ctx.lineWidth=2;ctx.strokeRect(t.x-3,t.y-3,t.w+6,t.h+6)}
+}
+function draw(){
+ ctx.clearRect(0,0,W,W);
+ for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+  let v=map[y][x],px=x*T,py=y*T;
+  rect(px,py,T,T,(x+y)%2?colors.grass:colors.dark);
+  if(v===1){rect(px+3,py+4,33,31,colors.brick);rect(px+3,py+4,33,5,'#bd8c65');rect(px+3,py+19,33,3,'#654734');rect(px+18,py+4,3,15,'#654734')}
+  if(v===2){rect(px+2,py+2,35,35,colors.steel);rect(px+5,py+5,29,29,'#4e5a60');rect(px+7,py+7,25,4,'#aab2b2')}
+  if(v===3){rect(px,py,T,T,colors.water);ctx.strokeStyle='#6e9aaa';ctx.beginPath();ctx.moveTo(px+4,py+13);ctx.lineTo(px+30,py+13);ctx.moveTo(px+12,py+27);ctx.lineTo(px+36,py+27);ctx.stroke()}
+  if(v===4){rect(px+3,py+3,33,33,'#354c31');ctx.fillStyle=colors.tree;ctx.beginPath();ctx.arc(px+19,py+17,15,0,7);ctx.fill();ctx.fillStyle='#55724a';ctx.beginPath();ctx.arc(px+14,py+12,7,0,7);ctx.fill()}
+ }
+ // HQ bunker
+ rect(7*T+2,14*T+2,2*T-4,35,'#6f7771');rect(7*T+8,14*T+8,2*T-16,22,'#b6b6a0');rect(7*T+15,14*T+13,9,12,'#283b3b');rect(7*T+13,14*T+3,13,5,'#d8c99a');
+ if(baseAlive){ctx.fillStyle='#e8d8a1';ctx.font='bold 10px sans-serif';ctx.fillText('HQ',7*T+13,14*T+34)}else{rect(7*T+4,14*T+4,2*T-8,28,'#272323');ctx.fillStyle='#f05b37';ctx.fillText('HQ LOST',7*T+3,14*T+23)}
+ if(player)drawTank(player);
+ enemies.forEach(e=>drawTank(e,true,e.boss));
+ bullets.forEach(b=>{ctx.fillStyle=b.enemy?'#ff9a59':'#e9f4b0';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill()});
+ particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();ctx.globalAlpha=1});
+ if(flash>0){rect(0,0,W,W,'#ffffff22');flash-=.04}
+}
+function blocked(x,y,w,h){
+ let l=Math.floor(x/T),r=Math.floor((x+w-1)/T),top=Math.floor(y/T),bot=Math.floor((y+h-1)/T);
+ for(let yy=top;yy<=bot;yy++)for(let xx=l;xx<=r;xx++){let v=cell(xx,yy);if(v===1||v===2||v===3)return true}
+ return false;
+}
+function move(t,dir,speed){
+ let dx=0,dy=0;if(dir==='up')dy=-speed;if(dir==='down')dy=speed;if(dir==='left')dx=-speed;if(dir==='right')dx=speed;
+ t.dir=dir;
+ if(dx&&!blocked(t.x+dx,t.y,t.w,t.h))t.x+=dx;
+ if(dy&&!blocked(t.x,t.y+dy,t.w,t.h))t.y+=dy;
+ t.x=Math.max(T,Math.min(W-T-t.w,t.x));t.y=Math.max(T,Math.min(W-T-t.h,t.y));
+}
+function shoot(t,enemy=false){
+ let d=t.dir||'up',vx=d==='left'?-7:d==='right'?7:0,vy=d==='up'?-7:d==='down'?7:0;
+ bullets.push({x:t.x+t.w/2+vx*.8,y:t.y+t.h/2+vy*.8,vx,vy,enemy,r:4,life:90,damage:t.boss?2:1});
+}
+function boom(x,y,big=false){
+ for(let i=0;i<(big?28:13);i++){let a=Math.random()*Math.PI*2,s=1+Math.random()*(big?5:3);particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:25+rand(20),max:45,r:2+Math.random()*4,color:['#ffc45e','#f16a3c','#b9c2a0'][rand(3)]})}
+ flash=.18;
+}
+function hitBullet(b){
+ let tx=Math.floor(b.x/T),ty=Math.floor(b.y/T),v=cell(tx,ty);
+ if(v===1){map[ty][tx]=0;boom(tx*T+19,ty*T+19);return true}
+ if(v===2||v===3)return true;
+ if(v===4){return false}
+ if(b.enemy){
+  if(player&&b.x>player.x&&b.x<player.x+player.w&&b.y>player.y&&b.y<player.y+player.h){
+   if(player.inv<=0){armor--;player.inv=1.5;boom(player.x+14,player.y+14);if(armor<=0)end(false)}return true;
+  }
+  if(b.x>7*T&&b.x<9*T&&b.y>14*T){baseAlive=false;boom(8*T,14*T,true);end(false);return true}
+ }else{
+  for(let i=enemies.length-1;i>=0;i--){let e=enemies[i];if(b.x>e.x&&b.x<e.x+e.w&&b.y>e.y&&b.y<e.y+e.h){e.hp-=b.damage;if(e.hp<=0){boom(e.x+e.w/2,e.y+e.h/2,e.boss);score+=e.boss?1000:100;enemies.splice(i,1)}else boom(b.x,b.y);return true}}
+ }
+ return false;
+}
+function spawnEnemy(){
+ let boss=sector%5===0&&enemies.length===0&&spawn===0;
+ let x=(2+rand(12))*T,y=T+3;
+ if(blocked(x,y,29,29))return;
+ enemies.push({x,y,w:boss?35:29,h:boss?35:29,dir:'down',cool:1+Math.random()*1.5,hp:boss?8:sector>5?2:1,boss,move:0});
+ spawn++;
+}
+function update(dt){
+ if(!running)return;
+ let dir=keys.ArrowUp||keys.w||touch.up?'up':keys.ArrowDown||keys.s||touch.down?'down':keys.ArrowLeft||keys.a||touch.left?'left':keys.ArrowRight||keys.d||touch.right?'right':null;
+ if(dir)move(player,dir,175*dt);
+ player.cool-=dt;player.inv=Math.max(0,player.inv-dt);
+ if((fireHeld||keys[' '])&&player.cool<=0){shoot(player);player.cool=.28}
+ if(spawn<Math.min(3+sector,9)&&enemies.length<4){spawn-=dt;if(spawn<=0){spawnEnemy();spawn=.8+Math.random()*1.1}}
+ enemies.forEach(e=>{
+  e.cool-=dt;e.move-=dt;
+  if(e.move<=0){let choices=['down','left','right','up'];e.dir=choices[rand(choices.length)];e.move=.6+Math.random()*1.3}
+  move(e,e.dir,(e.boss?65:78+sector*3)*dt);
+  if(e.cool<=0){shoot(e,true);e.cool=e.boss?.75:1.4+Math.random()*1.2}
+ });
+ for(let i=bullets.length-1;i>=0;i--){let b=bullets[i];b.x+=b.vx;b.y+=b.vy;b.life--;if(b.life<=0||b.x<0||b.x>W||b.y<0||b.y>W||hitBullet(b))bullets.splice(i,1)}
+ particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vx*=.96;p.vy*=.96;p.life--});particles=particles.filter(p=>p.life>0);
+ if(spawn>=Math.min(3+sector,9)&&enemies.length===0){sector++;spawn=0;makeMap();player.x=W/2-15;player.y=W-95;player.inv=2;bullets=[]}
+ stats.textContent='SECTOR '+String(sector).padStart(2,'0')+' · SCORE '+String(score).padStart(6,'0')+' · ARMOR '+armor;
+}
+function end(win){running=false;overlay.classList.remove('hidden');overlay.innerHTML='<h1>'+(win?'SECTOR CLEARED':'MISSION FAILED')+'</h1><p>Sector '+sector+' · Score '+score+'<br>'+(baseAlive?'HQ status: operational':'HQ destroyed')+'</p><button class="action" id="start">REDEPLOY</button><p>Tap redeploy to try again.</p>';document.getElementById('start').onclick=reset}
+function loop(now){let dt=Math.min(.035,(now-last)/1000||0);last=now;if(running)update(dt);draw();requestAnimationFrame(loop)}
+document.getElementById('start').onclick=reset;
+document.querySelectorAll('[data-dir]').forEach(b=>{let d=b.dataset.dir;const on=e=>{e.preventDefault();touch[d]=true;b.classList.add('active')},off=e=>{e.preventDefault();touch[d]=false;b.classList.remove('active')};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,off))});
+const fb=document.getElementById('fire');fb.addEventListener('pointerdown',e=>{e.preventDefault();fireHeld=true;fb.classList.add('active')});['pointerup','pointercancel','pointerleave'].forEach(ev=>fb.addEventListener(ev,e=>{e.preventDefault();fireHeld=false;fb.classList.remove('active')}));
+addEventListener('keydown',e=>{keys[e.key]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()});addEventListener('keyup',e=>keys[e.key]=false);
+makeMap();player={x:W/2-15,y:W-95,w:29,h:29,dir:'up',cool:0,inv:0};draw();requestAnimationFrame(loop);
+})();
+</script>
+</body></html>
