@@ -4,12 +4,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#101820"><title>Tank Warfare: Modern Battle 3D</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#edf4e9;font-family:system-ui,Arial;touch-action:none}body{display:flex;justify-content:center;align-items:center}#app{width:min(100vw,850px);height:100dvh;display:flex;flex-direction:column;padding:6px;gap:5px}header{height:28px;display:flex;align-items:center;justify-content:space-between;font-size:clamp(11px,3vw,16px);font-weight:900;letter-spacing:.06em}.stat{font-size:11px;color:#c8d6c5;letter-spacing:0}#stage{position:relative;flex:1;min-height:0;overflow:hidden;border:2px solid #61736b;border-radius:10px;background:#25372b;box-shadow:0 10px 30px #0009}#view{width:100%;height:100%;display:block}#overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:22px;background:#071019d9}#overlay.hide{display:none}h1{margin:0;font-size:clamp(27px,8vw,45px);line-height:1.02;color:#e1edcf;text-shadow:0 3px #263a29}p{margin:0;max-width:370px;font-size:13px;line-height:1.5;color:#c0ccc5}.action{border:1px solid #d2e0ad;border-radius:9px;padding:13px 30px;background:linear-gradient(#789653,#405a36);color:white;font-weight:900;font-size:17px;box-shadow:0 4px #1b2b1d;touch-action:manipulation}#controls{height:clamp(112px,21vh,150px);display:flex;justify-content:space-between;align-items:center;padding:2px 10px 5px}.pad{display:grid;grid-template-columns:repeat(3,clamp(43px,12vw,60px));grid-template-rows:repeat(3,clamp(34px,7.5vh,46px));gap:4px}.ctrl{border:1px solid #87988a;border-radius:9px;background:linear-gradient(#42534d,#202c2b);color:#f1f5e9;font-size:21px;font-weight:900;box-shadow:0 3px #101715;touch-action:none;user-select:none}.ctrl:active,.ctrl.active{background:#789653;transform:translateY(2px)}.up{grid-column:2}.left{grid-column:1;grid-row:2}.right{grid-column:3;grid-row:2}.down{grid-column:2;grid-row:3}.fire{width:clamp(82px,23vw,116px);height:clamp(82px,23vw,116px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#d8875c,#74382a);border:3px solid #d9a07d;font-size:15px}.hint{text-align:center;color:#8fa39a;font-size:10px;height:12px}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#edf4e9;font-family:system-ui,Arial;touch-action:none}body{display:flex;justify-content:center;align-items:center}#app{width:min(100vw,850px);height:100dvh;display:flex;flex-direction:column;padding:6px;gap:5px}header{height:28px;display:flex;align-items:center;justify-content:space-between;font-size:clamp(11px,3vw,16px);font-weight:900;letter-spacing:.06em}.stat{font-size:11px;color:#c8d6c5;letter-spacing:0}#stage{position:relative;flex:1;min-height:0;overflow:hidden;border:2px solid #61736b;border-radius:10px;background:#25372b;box-shadow:0 10px 30px #0009}#view{width:100%;height:100%;display:block}#overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:22px;background:#071019d9}#overlay.hide{display:none}h1{margin:0;font-size:clamp(27px,8vw,45px);line-height:1.02;color:#e1edcf;text-shadow:0 3px #263a29}p{margin:0;max-width:370px;font-size:13px;line-height:1.5;color:#c0ccc5}.action{border:1px solid #d2e0ad;border-radius:9px;padding:13px 30px;background:linear-gradient(#789653,#405a36);color:white;font-weight:900;font-size:17px;box-shadow:0 4px #1b2b1d;touch-action:manipulation}#controls{height:clamp(112px,21vh,150px);display:flex;justify-content:space-between;align-items:center;padding:2px 10px 5px}.joystick{position:relative;width:clamp(112px,31vw,145px);height:clamp(112px,31vw,145px);border-radius:50%;border:3px solid #829486;background:radial-gradient(circle at 35% 28%,#465c51,#17231f 72%);box-shadow:inset 0 4px 14px #0009,0 3px #101715;touch-action:none;user-select:none} .stick{position:absolute;left:50%;top:50%;width:43%;height:43%;border-radius:50%;transform:translate(-50%,-50%);border:2px solid #c2d0b4;background:radial-gradient(circle at 35% 30%,#b3c88c,#526b43 75%);box-shadow:0 4px 9px #0009;pointer-events:none}.ctrl{border:1px solid #87988a;border-radius:9px;background:linear-gradient(#42534d,#202c2b);color:#f1f5e9;font-size:21px;font-weight:900;box-shadow:0 3px #101715;touch-action:none;user-select:none}.ctrl:active,.ctrl.active{background:#789653;transform:translateY(2px)}.up{grid-column:2}.left{grid-column:1;grid-row:2}.right{grid-column:3;grid-row:2}.down{grid-column:2;grid-row:3}.fire{width:clamp(82px,23vw,116px);height:clamp(82px,23vw,116px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#d8875c,#74382a);border:3px solid #d9a07d;font-size:15px}.hint{text-align:center;color:#8fa39a;font-size:10px;height:12px}
 </style>
 </head>
 <body><main id="app"><header><span>▰ TANK WARFARE 3D</span><span class="stat" id="stats">SECTOR 01 · SCORE 000000 · ARMOR 3</span></header>
 <section id="stage"><canvas id="view"></canvas><div id="overlay"><h1>TANK WARFARE<br>MODERN BATTLE</h1><p>True 3D battlefield. Drive your tank, rotate the turret, destroy enemy armor and protect your HQ.</p><button class="action" id="start">DEPLOY</button><p>Hold a direction to drive · Hold FIRE to shoot</p></div></section>
-<div id="controls"><div class="pad"><button class="ctrl up" data-dir="up">▲</button><button class="ctrl left" data-dir="left">◀</button><button class="ctrl right" data-dir="right">▶</button><button class="ctrl down" data-dir="down">▼</button></div><button class="ctrl fire" id="fire">FIRE</button></div><div class="hint">3D MODE · MOBILE TOUCH CONTROLS · KEYBOARD WASD / ARROWS + SPACE</div></main>
+<div id="controls"><div class="joystick" id="joystick" aria-label="Movement joystick"><div class="stick" id="stick"></div></div><button class="ctrl fire" id="fire">FIRE</button></div><div class="hint">3D MODE · MOBILE TOUCH CONTROLS · KEYBOARD WASD / ARROWS + SPACE</div></main>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const canvas=document.querySelector('#view'),stage=document.querySelector('#stage'),overlay=document.querySelector('#overlay'),stats=document.querySelector('#stats');
@@ -51,7 +51,7 @@ function makeTank(isEnemy=false,boss=false){
  const barrel=addBox(turret,.15*size,.15*size,.95*size,mat('#39443d',.45,.65),0,.02*size,-.62*size);barrel.position.z=-.62*size;
  addBox(turret,.22*size,.18*size,.18*size,mat('#aeb9a5',.4,.55),0,.02*size,-1.08*size);
  if(boss){addBox(g,1.35,.18,.3,mat('#e3b46d'),0,1.13,.55)}
- g.userData={turret,barrel,isEnemy,boss,hp:boss?15:4,speed:boss?2.5:isEnemy?3.4:5,fire:Math.random(),turn:0,movePhase:0,alive:true};
+ g.userData={turret,barrel,isEnemy,boss,hp:boss?6:2,speed:boss?2.5:isEnemy?3.4:5,fire:Math.random(),turn:0,movePhase:0,alive:true};
  return g;
 }
 function deploy(){if(player)world.remove(player);enemies.forEach(e=>world.remove(e));shots.forEach(s=>world.remove(s.mesh));effects.forEach(e=>world.remove(e.mesh));enemies=[];shots=[];effects=[];player=makeTank();player.position.set(0,0,8.9);world.add(player);score=0;armor=3;sector=1;spawned=0;spawnClock=0;rapid=0;shield=0;live=true;overlay.classList.add('hide');stats.textContent='SECTOR 01 · SCORE 000000 · ARMOR 3'}
@@ -62,6 +62,13 @@ function drive(t,dir,speed,dt){
  let diff=Math.atan2(Math.sin(a-t.rotation.y),Math.cos(a-t.rotation.y));t.rotation.y+=THREE.MathUtils.clamp(diff,-dt*8,dt*8);
  const aligned=Math.abs(diff)<.85;if(aligned){const nx=t.position.x-Math.sin(t.rotation.y)*speed*dt,nz=t.position.z-Math.cos(t.rotation.y)*speed*dt;if(!blockedAt(nx,nz,.48)&&(!enemies.some(e=>e!==t&&e.position.distanceTo(new THREE.Vector3(nx,0,nz))<1.15))&&(t===player||player.position.distanceTo(new THREE.Vector3(nx,0,nz))>1.15)){t.position.x=nx;t.position.z=nz;t.userData.movePhase+=dt*14;}}
 
+}
+function driveVector(t,x,z,speed,dt){
+ const mag=Math.hypot(x,z);if(mag<.12)return;x/=mag;z/=mag;
+ const desired=Math.atan2(-x,-z),diff=Math.atan2(Math.sin(desired-t.rotation.y),Math.cos(desired-t.rotation.y));
+ t.rotation.y+=THREE.MathUtils.clamp(diff,-dt*8,dt*8);
+ if(Math.abs(diff)<.85){const nx=t.position.x-Math.sin(t.rotation.y)*speed*mag*dt,nz=t.position.z-Math.cos(t.rotation.y)*speed*mag*dt;
+ if(!blockedAt(nx,nz,.48)&&(!enemies.some(e=>e!==t&&e.position.distanceTo(new THREE.Vector3(nx,0,nz))<1.15))&&(t===player||player.position.distanceTo(new THREE.Vector3(nx,0,nz))>1.15)){t.position.x=nx;t.position.z=nz;t.userData.movePhase+=dt*14}}
 }
 function fireTank(t,enemy=false){const muzzle=new THREE.Vector3(0,.06,-1.2);t.userData.turret.localToWorld(muzzle);const dir=new THREE.Vector3(0,0,-1).applyQuaternion(t.userData.turret.getWorldQuaternion(new THREE.Quaternion())).normalize();const geo=new THREE.SphereGeometry(.13,8,8),mesh=new THREE.Mesh(geo,mat(enemy?'#ff9b5d':'#e5f2ad',.25,.4));mesh.position.copy(muzzle);scene.add(mesh);shots.push({mesh,dir,enemy,life:3,damage:1})}
 function explosion(pos,big=false){const mesh=new THREE.Mesh(new THREE.SphereGeometry(big?.8:.42,12,12),new THREE.MeshBasicMaterial({color:'#ff9b48',transparent:true,opacity:.8}));mesh.position.copy(pos);scene.add(mesh);effects.push({mesh,life:.35,max:.35})}
@@ -76,8 +83,9 @@ function spawn(){
 function endGame(reason='Armor depleted'){if(!live)return;live=false;overlay.innerHTML='<h1>MISSION FAILED</h1><p>'+reason+'<br>Sector '+sector+' · Score '+score+' · Armor '+armor+'</p><button class="action" id="start">REDEPLOY</button>';overlay.classList.remove('hide');document.querySelector('#start').onclick=deploy}
 function update(dt){
  if(!live)return;
- let d=keys.ArrowUp||keys.w||touch.up?'up':keys.ArrowDown||keys.s||touch.down?'down':keys.ArrowLeft||keys.a||touch.left?'left':keys.ArrowRight||keys.d||touch.right?'right':null;
- if(d)drive(player,d,5.2,dt);
+ let mx=touch.x||0,my=touch.y||0;
+ if(keys.ArrowLeft||keys.a)mx=-1;if(keys.ArrowRight||keys.d)mx=1;if(keys.ArrowUp||keys.w)my=-1;if(keys.ArrowDown||keys.s)my=1;
+ if(Math.hypot(mx,my)>.16)driveVector(player,mx,my,5.2,dt);
  // Auto-aim the player's turret at the nearest living enemy.
  let aimError=0;
  if(enemies.length){
@@ -118,7 +126,12 @@ function update(dt){
 }
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);if(player){const target=new THREE.Vector3(player.position.x,0,player.position.z);camera.position.lerp(new THREE.Vector3(target.x,25,target.z+27),.045);camera.lookAt(target)}renderer.render(scene,camera)}
 document.querySelector('#start').onclick=()=>{if(!scene){return}deploy()};
-document.querySelectorAll('[data-dir]').forEach(b=>{const d=b.dataset.dir;const on=e=>{e.preventDefault();touch[d]=true;b.classList.add('active')},off=e=>{e.preventDefault();touch[d]=false;b.classList.remove('active')};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,off))});
+const joy=document.querySelector('#joystick'),stick=document.querySelector('#stick');let joyPointer=null;
+function moveJoy(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,limit=r.width*.34;let x=e.clientX-cx,y=e.clientY-cy,len=Math.hypot(x,y);if(len>limit){x=x/len*limit;y=y/len*limit}touch.x=x/limit;touch.y=y/limit;stick.style.left=(50+x/r.width*100)+'%';stick.style.top=(50+y/r.height*100)+'%'}
+joy.addEventListener('pointerdown',e=>{e.preventDefault();joyPointer=e.pointerId;joy.setPointerCapture(e.pointerId);moveJoy(e)});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer){e.preventDefault();moveJoy(e)}});
+function releaseJoy(e){if(e.pointerId!==joyPointer)return;joyPointer=null;touch.x=0;touch.y=0;stick.style.left='50%';stick.style.top='50%'}
+joy.addEventListener('pointerup',releaseJoy);joy.addEventListener('pointercancel',releaseJoy);
 const fb=document.querySelector('#fire');fb.addEventListener('pointerdown',e=>{e.preventDefault();fireHeld=true;fb.classList.add('active')});['pointerup','pointercancel','pointerleave'].forEach(ev=>fb.addEventListener(ev,e=>{e.preventDefault();fireHeld=false;fb.classList.remove('active')}));
 addEventListener('keydown',e=>{keys[e.key]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()});addEventListener('keyup',e=>keys[e.key]=false);
 try{init()}catch(err){overlay.innerHTML='<h1>3D ENGINE ERROR</h1><p>WebGL could not start on this browser. Try Chrome with hardware acceleration enabled.</p>';overlay.classList.remove('hide');console.error(err)}
