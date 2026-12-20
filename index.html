@@ -78,8 +78,19 @@ function update(dt){
  if(!live)return;
  let d=keys.ArrowUp||keys.w||touch.up?'up':keys.ArrowDown||keys.s||touch.down?'down':keys.ArrowLeft||keys.a||touch.left?'left':keys.ArrowRight||keys.d||touch.right?'right':null;
  if(d)drive(player,d,5.2,dt);
+ // Auto-aim the player's turret at the nearest living enemy.
+ let aimError=0;
+ if(enemies.length){
+  let target=enemies[0],best=Infinity;
+  for(const candidate of enemies){const dist=player.position.distanceToSquared(candidate.position);if(dist<best){best=dist;target=candidate}}
+  const dx=target.position.x-player.position.x,dz=target.position.z-player.position.z;
+  const desiredWorldYaw=Math.atan2(-dx,-dz),desiredLocalYaw=desiredWorldYaw-player.rotation.y;
+  aimError=Math.atan2(Math.sin(desiredLocalYaw-player.userData.turret.rotation.y),Math.cos(desiredLocalYaw-player.userData.turret.rotation.y));
+  player.userData.turret.rotation.y+=THREE.MathUtils.clamp(aimError,-dt*4.5,dt*4.5);
+  aimError=Math.atan2(Math.sin(desiredLocalYaw-player.userData.turret.rotation.y),Math.cos(desiredLocalYaw-player.userData.turret.rotation.y));
+ }else{player.userData.turret.rotation.y=THREE.MathUtils.damp(player.userData.turret.rotation.y,0,5,dt)}
  rapid=Math.max(0,rapid-dt);shield=Math.max(0,shield-dt);fireClock-=dt;player.userData.hitCooldown=Math.max(0,(player.userData.hitCooldown||0)-dt);
- if(fireHeld||keys[' ']){if(fireClock<=0){fireTank(player);fireClock=rapid>0?.16:.42}}
+ if(fireHeld||keys[' ']){if(fireClock<=0&&(!enemies.length||Math.abs(aimError)<.12)){fireTank(player);fireClock=rapid>0?.16:.42}}
  spawnClock-=dt;if(spawned<Math.min(4+sector,10)&&enemies.length<5&&spawnClock<=0){if(!spawn())spawnClock=.45;else spawnClock=1.4}
  for(const e of enemies){
   const dx=player.position.x-e.position.x,dz=player.position.z-e.position.z;
