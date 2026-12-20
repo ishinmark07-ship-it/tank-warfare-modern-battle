@@ -58,10 +58,10 @@ function deploy(){if(player)world.remove(player);enemies.forEach(e=>world.remove
 function angleTo(dx,dz){return Math.atan2(dx,dz)}
 function blockedAt(x,z,r=.62){if(Math.abs(x)>13||Math.abs(z)>13)return true;for(const o of obstacles){let dx=x-o.position.x,dz=z-o.position.z;if(Math.abs(dx)<r+.72&&Math.abs(dz)<r+.72)return true}return false}
 function drive(t,dir,speed,dt){
- const a={up:0,down:Math.PI,left:-Math.PI/2,right:Math.PI/2}[dir];if(a===undefined)return;
+ const a={up:0,down:Math.PI,left:Math.PI/2,right:-Math.PI/2}[dir];if(a===undefined)return;
  let diff=Math.atan2(Math.sin(a-t.rotation.y),Math.cos(a-t.rotation.y));t.rotation.y+=THREE.MathUtils.clamp(diff,-dt*5.5,dt*5.5);
- const aligned=Math.abs(diff)<.55;if(aligned){const nx=t.position.x+Math.sin(t.rotation.y)*speed*dt,nz=t.position.z-Math.cos(t.rotation.y)*speed*dt;if(!blockedAt(nx,nz)&&(!enemies.some(e=>e!==t&&e.position.distanceTo(new THREE.Vector3(nx,0,nz))<1.25))&&(t===player||player.position.distanceTo(new THREE.Vector3(nx,0,nz))>1.25)){t.position.x=nx;t.position.z=nz;t.userData.movePhase+=dt*14;}}
- t.userData.turret.rotation.y=THREE.MathUtils.clamp(t.userData.turret.rotation.y,-.65,.65);
+ const aligned=Math.abs(diff)<.55;if(aligned){const nx=t.position.x-Math.sin(t.rotation.y)*speed*dt,nz=t.position.z-Math.cos(t.rotation.y)*speed*dt;if(!blockedAt(nx,nz)&&(!enemies.some(e=>e!==t&&e.position.distanceTo(new THREE.Vector3(nx,0,nz))<1.25))&&(t===player||player.position.distanceTo(new THREE.Vector3(nx,0,nz))>1.25)){t.position.x=nx;t.position.z=nz;t.userData.movePhase+=dt*14;}}
+
 }
 function fireTank(t,enemy=false){const muzzle=new THREE.Vector3(0,.95,-1.2);t.userData.turret.localToWorld(muzzle);const dir=new THREE.Vector3(0,0,-1).applyQuaternion(t.userData.turret.getWorldQuaternion(new THREE.Quaternion())).normalize();const geo=new THREE.SphereGeometry(.13,8,8),mesh=new THREE.Mesh(geo,mat(enemy?'#ff9b5d':'#e5f2ad',.25,.4));mesh.position.copy(muzzle);scene.add(mesh);shots.push({mesh,dir,enemy,life:3,damage:1})}
 function explosion(pos,big=false){const mesh=new THREE.Mesh(new THREE.SphereGeometry(big?.8:.42,12,12),new THREE.MeshBasicMaterial({color:'#ff9b48',transparent:true,opacity:.8}));mesh.position.copy(pos);scene.add(mesh);effects.push({mesh,life:.35,max:.35})}
